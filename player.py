@@ -2,80 +2,115 @@ import pygame
 import utils
 
 class Player:
-    def __init__(self, pos, size, color, chunkSize, playerSpriteSheet):
+    def __init__(self, pos, size, sprite_sheet):
         self.x, self.y = pos
         self.width, self.height = size
-        self.color = color
-        self.velocity = [0, 0]
-        self.chunkSize = chunkSize
-        self.chunk_pos = [int(self.x // self.chunkSize), int(self.y // self.chunkSize)]
+
+        self.rect = pygame.Rect(self.x, self.y, self.width, self.height)
+        self.velocity = pygame.Vector2(0, 0)
+
+        self.speed = 300
+        self.gravity = 2000
+        self.jump_power = 800
 
         self.on_ground = False
-        self.jump_power = 10
-        self.gravity = 28
-        self.ground_speed = 4
-        self.air_speed = 3
-        self.movement = 0
+        self.facing_right = True
 
         self.animations_info = {
-            'idle': [[64, 64], 5, 0.12],
-            'running': [[64, 64], 10, 0.12],
-            'jumping': [[64, 64], 3, 0.12]
+            "idle":     [[64, 64], 5, 0.12],
+            "running":  [[64, 64], 10, 0.12],
+            "jumping":  [[64, 64], 3, 0.12]
         }
-        self.animations = utils.get_sprites(playerSpriteSheet, self.animations_info)
-        self.current_animation = 'running'
-        self.frame = 0
-        self.flipped = False
-        self.rect = pygame.Rect(self.x, self.y, self.width, self.height)
 
-    def update(self, dt, keys):
-        self.chunk_pos = [int(self.x // self.chunkSize), int(self.y // self.chunkSize)]
+        self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
+        self.current_animation = "idle"
+        self.frame_index = 0
 
-        self.movement = 0
-        if keys[pygame.K_d]: self.movement += 1
-        if keys[pygame.K_a]: self.movement -= 1
+    def update_animation(self):
+        info = self.animations_info[self.current_animation]
+        frame_speed = info[2]
+        frame_count = info[1]
+
+        self.frame_index += frame_speed
+        if self.frame_index >= frame_count:
+            self.frame_index = 0
+
+    def set_animation(self):
+        if not self.on_ground:
+            self.current_animation = "jumping"
+        elif self.velocity.x == 0:
+            self.current_animation = "idle"
+        else:
+            self.current_animation = "running"
+
+    def update(self, dt, keys, tiles):
+        self.velocity.x = 0
+        if keys[pygame.K_a]:
+            self.velocity.x -= self.speed
+            self.facing_right = False
+        if keys[pygame.K_d]:
+            self.velocity.x += self.speed
+            self.facing_right = True
 
         if keys[pygame.K_SPACE] and self.on_ground:
+            self.velocity.y = -self.jump_power
             self.on_ground = False
-            self.velocity[1] = -self.jump_power * 100
 
-        if self.on_ground:
-            self.velocity[0] = self.movement * self.ground_speed * 100
-        else:
-            self.velocity[0] = self.movement * self.air_speed * 100
+        self.velocity.y += self.gravity * dt
+        if self.velocity.y > 2000:
+            self.velocity.y = 2000
 
-        self.velocity[1] += self.gravity * 100 * dt
+        self.move(dt, tiles)
 
-        self.x += self.velocity[0] * dt
-        self.y += self.velocity[1] * dt
+        self.set_animation()
+        self.update_animation()
 
-        if self.velocity[0] < 0: self.flipped = False
-        if self.velocity[0] > 0: self.flipped = True
+    def move(self, dt, tiles):
+        self.x += self.velocity.x * dt
+        self.rect.x = int(self.x)
+
+        for tile in tiles:
+            if self.rect.colliderect(tile.rect):
+                if self.velocity.x > 0:
+                    self.rect.right = tile.rect.left
+                elif self.velocity.x < 0:
+                    self.rect.left = tile.rect.right
+                self.x = self.rect.x
+
+        self.y += self.velocity.y * dt
+        self.rect.y = int(self.y)
+
+        self.on_ground = False
+
+        for tile in tiles:
+            if self.rect.colliderect(tile.rect):
+                if self.velocity.y > 0:  # falling
+                    self.rect.bottom = tile.rect.top
+                    self.y = self.rect.y
+                    self.velocity.y = 0
+                    self.on_ground = True
+
+                elif self.velocity.y < 0:  # going up
+                    self.rect.top = tile.rect.bottom
+                    self.y = self.rect.y
+                    self.velocity.y = 0
 
         if not self.on_ground:
-            self.current_animation = 'jumping'
-        elif self.velocity[0] == 0:
-            self.current_animation = 'idle'
-        else:
-            self.current_animation = 'running'
+            for tile in tiles:
+                if (self.rect.bottom >= tile.rect.top - 2 and
+                    self.rect.bottom <= tile.rect.top + 2 and
+                    self.rect.right > tile.rect.left + 2 and
+                    self.rect.left < tile.rect.right - 2):
+                    self.on_ground = True
+                    self.rect.bottom = tile.rect.top
+                    self.y = self.rect.y
+                    self.velocity.y = 0
+                    break
 
-    def collision(self, chunkMap):
-        chunk_key = f'{self.chunk_pos[0]} : {self.chunk_pos[1]}'
-        if chunk_key not in chunkMap:
-            return
-        
-        print(chunkMap[chunk_key])
-        for tile in chunkMap[chunk_key]:
-            if self.velocity[1] >= 0 and (self.y + self.height >= tile.y + tile.height):
-                print('1')
-                self.velocity[1] = 0
-                self.y = tile.y - self.height
-                self.on_ground = True
-            
-    def draw(self, surface, camera):
-        self.frame += self.animations_info[self.current_animation][2]
-        if self.frame >= self.animations_info[self.current_animation][1]:
-            self.frame = 0
-        current_frame = int(self.frame)
-        sprite = self.animations[self.current_animation][current_frame]
-        surface.blit(pygame.transform.flip(sprite, self.flipped, False),(self.x - camera[0], self.y - camera[1]))
+    def draw(self, surf, camera):
+        frame_list = self.animations[self.current_animation]
+        frame = frame_list[int(self.frame_index)]
+
+        frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
+
+        surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
