@@ -1,8 +1,9 @@
 import pygame
 
 class Tile:
-    def __init__(self, x, y, w, h):
+    def __init__(self, x, y, w, h, layer):
         self.rect = pygame.Rect(x, y, w, h)
+        self.layer = layer
 
 def load_level():
     tiles = []
