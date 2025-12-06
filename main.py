@@ -31,9 +31,15 @@ while running:
 
     window.fill((30, 30, 30))
 
-    for tile in tiles:
+    for tile in tiles['layer_-1']:
+        pygame.draw.rect(window,(40,40,40),(tile.rect.x - (camera[0] * 0.75), tile.rect.y - (camera[1] * 0.75), tile.rect.w, tile.rect.h))
+
+    for tile in tiles['layer_0']:
         pygame.draw.rect(window,(120, 120, 120),(tile.rect.x - camera[0], tile.rect.y - camera[1], tile.rect.w, tile.rect.h))
 
     player.draw(window, camera)
+
+    for tile in tiles['layer_1']:
+        pygame.draw.rect(window,(60,60,60),(tile.rect.x - (camera[0] * 1.15), tile.rect.y - (camera[1] * 1.15), tile.rect.w, tile.rect.h))
 
     pygame.display.update()

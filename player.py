@@ -15,6 +15,7 @@ class Player:
 
         self.on_ground = False
         self.facing_right = True
+        self.layer = 0
 
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
@@ -69,20 +70,20 @@ class Player:
         self.x += self.velocity.x * dt
         self.rect.x = int(self.x)
 
-        for tile in tiles:
-            if self.rect.colliderect(tile.rect):
-                if self.velocity.x > 0:
-                    self.rect.right = tile.rect.left
-                elif self.velocity.x < 0:
-                    self.rect.left = tile.rect.right
-                self.x = self.rect.x
+        for tile in tiles[f'layer_{self.layer}']:
+                if self.rect.colliderect(tile.rect):
+                    if self.velocity.x > 0:
+                        self.rect.right = tile.rect.left
+                    elif self.velocity.x < 0:
+                        self.rect.left = tile.rect.right
+                    self.x = self.rect.x
 
         self.y += self.velocity.y * dt
         self.rect.y = int(self.y)
 
         self.on_ground = False
 
-        for tile in tiles:
+        for tile in tiles[f'layer_{self.layer}']:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
                     self.rect.bottom = tile.rect.top
@@ -96,7 +97,7 @@ class Player:
                     self.velocity.y = 0
 
         if not self.on_ground:
-            for tile in tiles:
+            for tile in tiles[f'layer_{self.layer}']:
                 if (self.rect.bottom >= tile.rect.top - 2 and
                     self.rect.bottom <= tile.rect.top + 2 and
                     self.rect.right > tile.rect.left + 2 and
