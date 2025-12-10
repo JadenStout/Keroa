@@ -20,7 +20,7 @@ class Player:
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
             "running":  [[64, 64], 10, 0.12],
-            "jumping":  [[64, 64], 4, 0.12]
+            "jumping":  [[64, 64], 4, 0.17]
         }
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
