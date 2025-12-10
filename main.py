@@ -8,7 +8,7 @@ window = pygame.display.set_mode((1080, 640))
 pygame.display.set_caption("Collision Test")
 clock = pygame.time.Clock()
 
-playerSpriteSheet = pygame.image.load('player.png').convert_alpha()
+playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 tiles = level.load_level()
 camera = [0, 0]

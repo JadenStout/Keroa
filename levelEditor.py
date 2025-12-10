@@ -9,8 +9,8 @@ window = pygame.display.set_mode((1080, 640))
 pygame.display.set_caption("Collision Test")
 clock = pygame.time.Clock()
 
-playerSpriteSheet = pygame.image.load('Player.png').convert_alpha()
-sliderSpriteSheet = pygame.image.load('Slider.png').convert_alpha()
+playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
+sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 slider = utils.Slider(20,20,sliderSpriteSheet)
 player.debug = True
