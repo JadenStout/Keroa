@@ -15,16 +15,19 @@ class Player:
 
         self.on_ground = False
         self.facing_right = True
+        self.layer = 0
 
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
             "running":  [[64, 64], 10, 0.12],
-            "jumping":  [[64, 64], 3, 0.12]
+            "jumping":  [[64, 64], 4, 0.17]
         }
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
         self.current_animation = "idle"
         self.frame_index = 0
+
+        self.debug = False
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -44,6 +47,31 @@ class Player:
             self.current_animation = "running"
 
     def update(self, dt, keys, tiles):
+        if self.debug:
+            self.velocity.xy = (0, 0)
+
+            if keys[pygame.K_a]:
+                self.velocity.x = -self.speed
+                self.facing_right = False
+            if keys[pygame.K_d]:
+                self.velocity.x = self.speed
+                self.facing_right = True
+
+            if keys[pygame.K_w]:
+                self.velocity.y = -self.speed
+            if keys[pygame.K_s]:
+                self.velocity.y = self.speed
+
+            self.move(dt, tiles)
+
+            if self.velocity.length_squared() == 0:
+                self.current_animation = "idle"
+            else:
+                self.current_animation = "running"
+
+            self.update_animation()
+            return
+
         self.velocity.x = 0
         if keys[pygame.K_a]:
             self.velocity.x -= self.speed
@@ -51,7 +79,7 @@ class Player:
         if keys[pygame.K_d]:
             self.velocity.x += self.speed
             self.facing_right = True
-
+        
         if keys[pygame.K_SPACE] and self.on_ground:
             self.velocity.y = -self.jump_power
             self.on_ground = False
@@ -69,20 +97,20 @@ class Player:
         self.x += self.velocity.x * dt
         self.rect.x = int(self.x)
 
-        for tile in tiles:
-            if self.rect.colliderect(tile.rect):
-                if self.velocity.x > 0:
-                    self.rect.right = tile.rect.left
-                elif self.velocity.x < 0:
-                    self.rect.left = tile.rect.right
-                self.x = self.rect.x
+        for tile in tiles[f'layer_{self.layer}']:
+                if self.rect.colliderect(tile.rect):
+                    if self.velocity.x > 0:
+                        self.rect.right = tile.rect.left
+                    elif self.velocity.x < 0:
+                        self.rect.left = tile.rect.right
+                    self.x = self.rect.x
 
         self.y += self.velocity.y * dt
         self.rect.y = int(self.y)
 
         self.on_ground = False
 
-        for tile in tiles:
+        for tile in tiles[f'layer_{self.layer}']:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
                     self.rect.bottom = tile.rect.top
@@ -96,7 +124,7 @@ class Player:
                     self.velocity.y = 0
 
         if not self.on_ground:
-            for tile in tiles:
+            for tile in tiles[f'layer_{self.layer}']:
                 if (self.rect.bottom >= tile.rect.top - 2 and
                     self.rect.bottom <= tile.rect.top + 2 and
                     self.rect.right > tile.rect.left + 2 and
