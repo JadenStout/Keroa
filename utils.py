@@ -37,3 +37,32 @@ class Slider:
             surface.blit(self.states['on'], self.rect)
         else:
             surface.blit(self.states['off'], self.rect)
+
+def draw_grid(surface, camera, layer_speed):
+    cell_size = 64
+    grid_cells = 16
+    grid_width = grid_cells * cell_size
+    grid_height = grid_cells * cell_size
+
+    offset_x = camera[0] * layer_speed
+    offset_y = camera[1] * layer_speed
+
+    color = (50, 50, 50) 
+
+    for x in range(0, grid_width + 1, cell_size):
+        pygame.draw.line(
+            surface,
+            color,
+            (x - offset_x, 0 - offset_y),
+            (x - offset_x, grid_height - offset_y),
+            1
+        )
+
+    for y in range(0, grid_height + 1, cell_size):
+        pygame.draw.line(
+            surface,
+            color,
+            (0 - offset_x, y - offset_y),
+            (grid_width - offset_x, y - offset_y),
+            1
+        )
