@@ -1,4 +1,4 @@
-import pygame, sys
+import pygame, sys, os
 from player import Player
 import level
 import utils
@@ -15,6 +15,13 @@ player = Player((200, 200), (64, 64), playerSpriteSheet)
 debugSlider = utils.Slider(20,20,sliderSpriteSheet)
 gridSlider = utils.Slider(20, 62, sliderSpriteSheet)
 player.debug = True
+
+MAP_FOLDER = "maps"
+map_files = [f for f in os.listdir(MAP_FOLDER) if f.endswith(".txt")]
+map_files.sort()
+
+current_map_index = 0
+
 tiles = {
     'layer_-1': [],
     'layer_0': [],
@@ -46,6 +53,21 @@ while running:
         if event.type == pygame.QUIT:
             pygame.quit()
             sys.exit()
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_RETURN:
+                level.save_map("maps/map.txt", tiles)
+            if event.key == pygame.K_RSHIFT:
+                if map_files:
+                    current_map_index = (current_map_index + 1) % len(map_files)
+                    map_name = map_files[current_map_index]
+
+                    tiles = level.load_level(os.path.join(MAP_FOLDER, map_name))
+
+                    camera = [0, 0]
+                    player.x, player.y = 200, 200
+
+                    print(f"Loaded map: {map_name}")
+
         if event.type == pygame.MOUSEBUTTONDOWN:
             if debugSlider.rect.collidepoint(event.pos):
                 debugSlider.state = not debugSlider.state

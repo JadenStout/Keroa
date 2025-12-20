@@ -5,20 +5,37 @@ class Tile:
         self.rect = pygame.Rect(x, y, w, h)
         self.layer = layer
 
-def load_level():
+def load_level(filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],
         'layer_0': [],
         'layer_1': []
     }
 
-    for i in range(5):
-        tiles['layer_-1'].append(Tile(i * 64*6, 200, 64*3, 500, -1))
+    current_layer = None
 
-    for i in range(20):
-        tiles['layer_0'].append(Tile(i * 64, 500, 64, 48, 0))
+    with open(filename, "r") as f:
+        for line in f:
+            line = line.strip()
 
-    for i in range(10):
-        tiles['layer_1'].append(Tile(i * 128, 250, 64, 300, 1))
+            if not line:
+                continue
+
+            if line.startswith("layer_"):
+                current_layer = line
+                continue
+
+            if current_layer is not None:
+                x, y, w, h, layer = map(int, line.split(","))
+                tiles[current_layer].append(Tile(x, y, w, h, layer))
 
     return tiles
+
+def save_map(filename, tiles):
+    with open(filename, "w") as f:
+        for layer_name, tile_list in tiles.items():
+            f.write(f"{layer_name}\n")
+            for tile in tile_list:
+                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer}\n")
+            f.write("\n")
+    print(f"Map saved to {filename}")
