@@ -1,9 +1,10 @@
 import pygame
 
 class Tile:
-    def __init__(self, x, y, w, h, layer):
+    def __init__(self, x, y, w, h, layer, type):
         self.rect = pygame.Rect(x, y, w, h)
         self.layer = layer
+        self.type = type
 
 def load_level(filename="maps/map.txt"):
     tiles = {
@@ -26,8 +27,8 @@ def load_level(filename="maps/map.txt"):
                 continue
 
             if current_layer is not None:
-                x, y, w, h, layer = map(int, line.split(","))
-                tiles[current_layer].append(Tile(x, y, w, h, layer))
+                x, y, w, h, layer, type = map(int, line.split(","))
+                tiles[current_layer].append(Tile(x, y, w, h, layer, type))
 
     return tiles
 
@@ -36,6 +37,6 @@ def save_map(filename, tiles):
         for layer_name, tile_list in tiles.items():
             f.write(f"{layer_name}\n")
             for tile in tile_list:
-                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer}\n")
+                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}\n")
             f.write("\n")
     print(f"Map saved to {filename}")

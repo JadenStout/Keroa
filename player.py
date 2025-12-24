@@ -56,7 +56,8 @@ class Player:
             if keys[pygame.K_d]:
                 self.velocity.x = self.speed
                 self.facing_right = True
-
+            if keys[pygame.K_SPACE]:
+                self.velocity.y = -self.speed
             if keys[pygame.K_w]:
                 self.velocity.y = -self.speed
             if keys[pygame.K_s]:
