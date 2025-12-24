@@ -98,6 +98,11 @@ class Player:
         self.x += self.velocity.x * dt
         self.rect.x = int(self.x)
 
+        if self.debug:
+            self.y += self.velocity.y * dt
+            self.rect.y = int(self.y)
+            return
+        
         for tile in tiles[f'layer_{self.layer}']:
                 if self.rect.colliderect(tile.rect):
                     if self.velocity.x > 0:

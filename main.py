@@ -4,39 +4,55 @@ import level
 
 pygame.init()
 
-# ==============================
-# RESOLUTION SETUP
-# ==============================
-GAME_WIDTH  = 1080
-GAME_HEIGHT = 640
+resolutions = {
+    "1080x640": (1080, 640),
+    "1280x720": (1280, 720),
+    "1600x900": (1600, 900),
+    "1920x1080": (1920, 1080),
+}
 
-display_info = pygame.display.Info()
-SCREEN_WIDTH  = display_info.current_w
-SCREEN_HEIGHT = display_info.current_h
+currentResolution = "1080x640"
 
-window = pygame.display.set_mode(
-    (SCREEN_WIDTH, SCREEN_HEIGHT),
-    pygame.NOFRAME
-)
+screenWidth, screenHeight = resolutions[currentResolution]
+
+gameWidth  = 1080
+gameHeight = 640
+
+window = pygame.display.set_mode((screenWidth, screenHeight))
 pygame.display.set_caption("Collision Test")
 
-game_surface = pygame.Surface((GAME_WIDTH, GAME_HEIGHT))
+game_surface = pygame.Surface((gameWidth, gameHeight))
 clock = pygame.time.Clock()
 
-# ==============================
-# LOAD ASSETS
-# ==============================
+scaleX = screenWidth  / gameWidth
+scaleY = screenHeight / gameHeight
+
 playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 
-tiles = level.load_level()
 camera = [0, 0]
-
 running = True
 
-# ==============================
-# MAIN LOOP
-# ==============================
+tiles = level.load_level()
+types = {
+    0: (40, 40, 40),
+    1: (50, 50, 50),
+    2: (60, 60, 60),
+    3: (150, 20, 20),
+    4: (20, 20, 150),
+    5: (20, 150, 20)
+}
+
+layer_speeds = {
+    -1: 0.75,
+    0: 1.0,
+    1: 1.15
+}
+
+def get_game_mouse_pos():
+    mx, my = pygame.mouse.get_pos()
+    return mx / scaleX, my / scaleY
+
 while running:
     dt = clock.tick(60) / 1000
     keys = pygame.key.get_pressed()
@@ -51,49 +67,35 @@ while running:
                 pygame.quit()
                 sys.exit()
 
-    # ==============================
-    # UPDATE
-    # ==============================
     player.update(dt, keys, tiles)
 
-    camera[0] += ((player.x - GAME_WIDTH  // 2) - camera[0]) * 0.1
-    camera[1] += ((player.y - GAME_HEIGHT // 2) - camera[1]) * 0.1
+    camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
+    camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
 
-    # ==============================
-    # DRAW
-    # ==============================
     game_surface.fill((30, 30, 30))
 
-    for tile in tiles['layer_-1']:
-        pygame.draw.rect(
-            game_surface,
-            (40, 40, 40),
-            (
-                tile.rect.x - camera[0] * 0.75,
-                tile.rect.y - camera[1] * 0.75,
-                tile.rect.w,
-                tile.rect.h
-            )
-        )
-
-    for tile in tiles['layer_0']:
-        pygame.draw.rect(
-            game_surface,
-            (120, 120, 120),
-            (
-                tile.rect.x - camera[0],
-                tile.rect.y - camera[1],
-                tile.rect.w,
-                tile.rect.h
-            )
-        )
+    for layer_name, tiles_list in tiles.items():
+        if layer_name != 'layer_1':
+            layer_index = int(layer_name.split('_')[1])
+            speed = layer_speeds[layer_index]
+            for tile in tiles_list:
+                pygame.draw.rect(
+                    game_surface,
+                    types[tile.type],
+                    (
+                        tile.rect.x - camera[0] * speed,
+                        tile.rect.y - camera[1] * speed,
+                        tile.rect.w,
+                        tile.rect.h
+                    )
+                )
 
     player.draw(game_surface, camera)
 
     for tile in tiles['layer_1']:
         pygame.draw.rect(
             game_surface,
-            (60, 60, 60),
+            types[tile.type],
             (
                 tile.rect.x - camera[0] * 1.15,
                 tile.rect.y - camera[1] * 1.15,
@@ -102,13 +104,9 @@ while running:
             )
         )
 
-    # ==============================
-    # SCALE TO SCREEN
-    # ==============================
     scaled = pygame.transform.scale(
         game_surface,
-        (SCREEN_WIDTH, SCREEN_HEIGHT)
+        (screenWidth, screenHeight)
     )
     window.blit(scaled, (0, 0))
     pygame.display.flip()
-

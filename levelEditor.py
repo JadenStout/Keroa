@@ -5,24 +5,28 @@ import utils
 
 pygame.init()
 
-GAME_WIDTH  = 1080
-GAME_HEIGHT = 640
+resolutions = {
+    "1080x640": (1080, 640),
+    "1280x720": (1280, 720),
+    "1600x900": (1600, 900),
+    "1920x1080": (1920, 1080),
+}
 
-display_info = pygame.display.Info()
-SCREEN_WIDTH  = display_info.current_w
-SCREEN_HEIGHT = display_info.current_h
+currentResolution = "1080x640"
 
-window = pygame.display.set_mode(
-    (SCREEN_WIDTH, SCREEN_HEIGHT),
-    pygame.NOFRAME
-)
+screenWidth, screenHeight = resolutions[currentResolution]
+
+gameWidth  = 1080
+gameHeight = 640
+
+window = pygame.display.set_mode((screenWidth, screenHeight))
 pygame.display.set_caption("Collision Test")
 
-game_surface = pygame.Surface((GAME_WIDTH, GAME_HEIGHT))
+game_surface = pygame.Surface((gameWidth, gameHeight))
 clock = pygame.time.Clock()
 
-SCALE_X = SCREEN_WIDTH  / GAME_WIDTH
-SCALE_Y = SCREEN_HEIGHT / GAME_HEIGHT
+scaleX = screenWidth  / gameWidth
+scaleY = screenHeight / gameHeight
 
 playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
@@ -32,8 +36,8 @@ debugSlider = utils.Slider(20, 20, sliderSpriteSheet)
 
 player.debug = True
 
-MAP_FOLDER = "maps"
-map_files = [f for f in os.listdir(MAP_FOLDER) if f.endswith(".txt")]
+mapFolder = "maps"
+map_files = [f for f in os.listdir(mapFolder) if f.endswith(".txt")]
 map_files.sort()
 current_map_index = 0
 
@@ -70,7 +74,7 @@ selected_tile = None
 
 def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
-    return mx / SCALE_X, my / SCALE_Y
+    return mx / scaleX, my / scaleY
 
 while running:
     dt = clock.tick(60) / 1000
@@ -92,7 +96,7 @@ while running:
             if event.key == pygame.K_RSHIFT and map_files:
                 current_map_index = (current_map_index + 1) % len(map_files)
                 map_name = map_files[current_map_index]
-                tiles = level.load_level(os.path.join(MAP_FOLDER, map_name))
+                tiles = level.load_level(os.path.join(mapFolder, map_name))
                 camera = [0, 0]
                 player.x, player.y = 200, 200
                 print(f"Loaded map: {map_name}")
@@ -152,21 +156,22 @@ while running:
                     x1, y1 = current_tile[0]
                     x2, y2 = current_tile[1]
 
-                    left   = min(x1, x2)
-                    top    = min(y1, y2)
+                    left = min(x1, x2)
+                    top = min(y1, y2)
                     w = abs(x2 - x1) + 64
                     h = abs(y2 - y1) + 64
 
                     tiles[f'layer_{layer}'].append(
                         level.Tile(left, top, w, h, layer, type)
                     )
+                    current_tile = []
                 else:
                     current_tile = [[posx, posy]]
 
     player.update(dt, keys, tiles)
 
-    camera[0] += ((player.x - GAME_WIDTH  // 2) - camera[0]) * 0.1
-    camera[1] += ((player.y - GAME_HEIGHT // 2) - camera[1]) * 0.1
+    camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
+    camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
 
     game_surface.fill((30, 30, 30))
     player.debug = debugSlider.state
@@ -189,6 +194,18 @@ while running:
 
     player.draw(game_surface, camera)
 
+    for tile in tiles['layer_1']:
+        pygame.draw.rect(
+            game_surface,
+            types[tile.type],
+            (
+                tile.rect.x - camera[0] * 1.15,
+                tile.rect.y - camera[1] * 1.15,
+                tile.rect.w,
+                tile.rect.h
+            )
+        )
+
     if len(current_tile) == 1:
         mx, my = get_game_mouse_pos()
         x1, y1 = current_tile[0]
@@ -205,6 +222,20 @@ while running:
             (left - camera[0] * layer_speeds[layer],
              top  - camera[1] * layer_speeds[layer],
              w, h),
+            2
+        )
+
+    if len(current_tile) == 0:
+        mx, my = get_game_mouse_pos()
+        x = ((mx + camera[0] * layer_speeds[layer]) // 64) * 64
+        y = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
+
+        pygame.draw.rect(
+            game_surface,
+            (100, 100, 100),
+            (x - camera[0] * layer_speeds[layer],
+             y - camera[1] * layer_speeds[layer],
+             64, 64),
             2
         )
 
@@ -226,14 +257,14 @@ while running:
     pygame.draw.rect(
         game_surface,
         types[type],
-        (GAME_WIDTH - 128, 10, 64, 64)
+        (gameWidth - 128, 10, 64, 64)
     )
 
     debugSlider.update(game_surface)
 
     scaled = pygame.transform.scale(
         game_surface,
-        (SCREEN_WIDTH, SCREEN_HEIGHT)
+        (screenWidth, screenHeight)
     )
     window.blit(scaled, (0, 0))
     pygame.display.flip()
