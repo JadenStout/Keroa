@@ -21,8 +21,10 @@ gameHeight = 640
 window = pygame.display.set_mode((screenWidth, screenHeight))
 pygame.display.set_caption("Collision Test")
 
-game_surface = pygame.Surface((gameWidth, gameHeight))
+gameSurface = pygame.Surface((gameWidth, gameHeight))
 clock = pygame.time.Clock()
+pygame.mouse.set_visible(False)
+clicking = False
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
@@ -56,6 +58,7 @@ def get_game_mouse_pos():
 while running:
     dt = clock.tick(60) / 1000
     keys = pygame.key.get_pressed()
+    mx, my = get_game_mouse_pos()
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -66,13 +69,19 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 pygame.quit()
                 sys.exit()
+        
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            clicking = True
+
+        if event.type == pygame.MOUSEBUTTONUP:
+            clicking = False
 
     player.update(dt, keys, tiles)
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
 
-    game_surface.fill((30, 30, 30))
+    gameSurface.fill((30, 30, 30))
 
     for layer_name, tiles_list in tiles.items():
         if layer_name != 'layer_1':
@@ -80,7 +89,7 @@ while running:
             speed = layer_speeds[layer_index]
             for tile in tiles_list:
                 pygame.draw.rect(
-                    game_surface,
+                    gameSurface,
                     types[tile.type],
                     (
                         tile.rect.x - camera[0] * speed,
@@ -90,11 +99,11 @@ while running:
                     )
                 )
 
-    player.draw(game_surface, camera)
+    player.draw(gameSurface, camera)
 
     for tile in tiles['layer_1']:
         pygame.draw.rect(
-            game_surface,
+            gameSurface,
             types[tile.type],
             (
                 tile.rect.x - camera[0] * 1.15,
@@ -104,8 +113,12 @@ while running:
             )
         )
 
+    pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
+    if clicking:
+        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
+
     scaled = pygame.transform.scale(
-        game_surface,
+        gameSurface,
         (screenWidth, screenHeight)
     )
     window.blit(scaled, (0, 0))
