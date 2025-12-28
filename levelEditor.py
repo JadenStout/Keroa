@@ -30,6 +30,7 @@ clicking = False
 debugFont = pygame.font.Font(None, 32)
 debugHeader = debugFont.render('-Debug-', True, (255,255,255))
 layerHeader = debugFont.render('-FocusLayer-', True, (255,255,255))
+layerToTileHeader = debugFont.render('-Layer or Tile Scroll-', True, (255,255,255))
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
@@ -40,6 +41,7 @@ sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 debugSlider = utils.Slider(20, 50, sliderSpriteSheet)
 focusLayerSlider = utils.Slider(20, 106, sliderSpriteSheet)
+layerToTileSlider = utils.Slider(20, 162, sliderSpriteSheet)
 
 player.debug = True
 
@@ -132,11 +134,23 @@ while running:
             if focusLayerSlider.rect.collidepoint((mx, my)):
                 focusLayerSlider.state = not focusLayerSlider.state
 
-            if event.button == 4 and layer < 1:
-                layer += 1
+            if layerToTileSlider.rect.collidepoint((mx, my)):
+                layerToTileSlider.state = not layerToTileSlider.state
 
-            if event.button == 5 and layer > -1:
-                layer -= 1
+
+            if layerToTileSlider.state:
+                if event.button == 4 and layer < 1:
+                    layer += 1
+
+                if event.button == 5 and layer > -1:
+                    layer -= 1
+
+            elif not layerToTileSlider.state:
+                if event.button == 4  and type < amountOfTypes:
+                    type += 1
+
+                if event.button == 5 and type > 0:
+                    type -= 1
 
             if event.button == 1:
                 selected_tile = None
@@ -189,6 +203,11 @@ while running:
 
     gameSurface.fill((30, 30, 30))
     player.debug = debugSlider.state
+
+
+    for tile in tiles['layer_0']:
+        if tile.type == 5:
+            tile.update()
 
     if focusLayerSlider.state:
         for layer_name, tiles_list in tiles.items():
@@ -292,10 +311,14 @@ while running:
         (gameWidth - 128, 10, 64, 64)
     )
 
+    layerBody = debugFont.render('layer: ' + str(layer), True, (255,255,255))
     debugSlider.update(gameSurface)
     focusLayerSlider.update(gameSurface)
+    layerToTileSlider.update(gameSurface)
     gameSurface.blit(debugHeader, (20, 20))
     gameSurface.blit(layerHeader, (20, 80))
+    gameSurface.blit(layerToTileHeader, (20, 140))
+    gameSurface.blit(layerBody, (gameWidth - 130, 80))
 
     pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
     if clicking:

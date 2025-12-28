@@ -28,6 +28,7 @@ class Player:
         self.frame_index = 0
 
         self.debug = False
+        self.ground_tile = None
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -94,6 +95,14 @@ class Player:
         self.set_animation()
         self.update_animation()
 
+        if self.on_ground and self.ground_tile != None:
+            if tiles['layer_0'][self.ground_tile].type == 5:
+                tiles['layer_0'][self.ground_tile].timer -= 1
+
+                if tiles['layer_0'][self.ground_tile].timer <= 0:
+                    self.on_ground = False
+                    self.ground_tile = None
+
     def move(self, dt, tiles):
         self.x += self.velocity.x * dt
         self.rect.x = int(self.x)
@@ -104,41 +113,52 @@ class Player:
             return
         
         for tile in tiles[f'layer_{self.layer}']:
-                if self.rect.colliderect(tile.rect):
-                    if self.velocity.x > 0:
-                        self.rect.right = tile.rect.left
-                    elif self.velocity.x < 0:
-                        self.rect.left = tile.rect.right
-                    self.x = self.rect.x
+            if not tile.collideable:
+                continue
+            if self.rect.colliderect(tile.rect):
+                if self.velocity.x > 0:
+                    self.rect.right = tile.rect.left
+                elif self.velocity.x < 0:
+                    self.rect.left = tile.rect.right
+                self.x = self.rect.x
 
         self.y += self.velocity.y * dt
         self.rect.y = int(self.y)
 
         self.on_ground = False
 
-        for tile in tiles[f'layer_{self.layer}']:
+        for num, tile in enumerate(tiles[f'layer_{self.layer}']):
+            if not tile.collideable:
+                continue
+
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
                     self.velocity.y = 0
                     self.on_ground = True
+                    self.ground_tile = num
 
-                elif self.velocity.y < 0:  # going up
+                elif self.velocity.y < 0: 
                     self.rect.top = tile.rect.bottom
                     self.y = self.rect.y
                     self.velocity.y = 0
 
         if not self.on_ground:
-            for tile in tiles[f'layer_{self.layer}']:
+            for num, tile in enumerate(tiles[f'layer_{self.layer}']):
+                if not tile.collideable:
+                    continue
+
                 if (self.rect.bottom >= tile.rect.top - 2 and
                     self.rect.bottom <= tile.rect.top + 2 and
                     self.rect.right > tile.rect.left + 2 and
                     self.rect.left < tile.rect.right - 2):
+
                     self.on_ground = True
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
                     self.velocity.y = 0
+                    self.ground_tile = num
                     break
 
     def draw(self, surf, camera):

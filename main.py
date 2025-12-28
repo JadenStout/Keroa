@@ -18,7 +18,7 @@ screenWidth, screenHeight = resolutions[currentResolution]
 gameWidth  = 1080
 gameHeight = 640
 
-window = pygame.display.set_mode((screenWidth, screenHeight))
+window = pygame.display.set_mode((screenWidth, screenHeight), pygame.NOFRAME)
 pygame.display.set_caption("Collision Test")
 
 gameSurface = pygame.Surface((gameWidth, gameHeight))
