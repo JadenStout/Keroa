@@ -32,7 +32,7 @@ clicking = False
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
 
-playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
+playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 
 camera = [0, 0]

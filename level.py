@@ -1,4 +1,4 @@
-import pygame
+import pygame, utils
 
 class Tile:
     def __init__(self, x, y, w, h, layer, type):
@@ -32,7 +32,7 @@ def load_level(filename="maps/map.txt"):
 
     current_layer = None
 
-    with open(filename, "r") as f:
+    with open(utils.resource_path(filename), "r") as f:
         for line in f:
             line = line.strip()
 
