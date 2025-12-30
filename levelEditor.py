@@ -84,6 +84,8 @@ amountOfTypes = 5
 current_tile = []
 selected_tile = None
 
+playerSpawnPoint = [0,0]
+
 def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
     return mx / scaleX, my / scaleY
@@ -109,8 +111,10 @@ while running:
                 current_map_index = (current_map_index + 1) % len(map_files)
                 map_name = map_files[current_map_index]
                 tiles = level.load_level(os.path.join(mapFolder, map_name))
+                for tile in tiles['layer_0']:
+                    if tile.type == 4:
+                        player.x, player.y = tile.rect.x, tile.rect.y
                 camera = [0, 0]
-                player.x, player.y = 200, 200
                 print(f"Loaded map: {map_name}")
 
             if event.key == pygame.K_BACKSPACE:

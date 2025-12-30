@@ -39,6 +39,10 @@ camera = [0, 0]
 running = True
 
 tiles = level.load_level()
+for tile in tiles['layer_0']:
+    if tile.type == 4:
+        player.x, player.y = tile.rect.x, tile.rect.y
+
 types = {
     0: (40, 40, 40),
     1: (50, 50, 50),
@@ -96,16 +100,17 @@ while running:
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
             for tile in tiles_list:
-                pygame.draw.rect(
-                    gameSurface,
-                    types[tile.type],
-                    (
-                        tile.rect.x - camera[0] * speed,
-                        tile.rect.y - camera[1] * speed,
-                        tile.rect.w,
-                        tile.rect.h
+                if tile.type != 4:
+                    pygame.draw.rect(
+                        gameSurface,
+                        types[tile.type],
+                        (
+                            tile.rect.x - camera[0] * speed,
+                            tile.rect.y - camera[1] * speed,
+                            tile.rect.w,
+                            tile.rect.h
+                        )
                     )
-                )
 
     player.draw(gameSurface, camera)
 

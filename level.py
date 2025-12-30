@@ -10,6 +10,9 @@ class Tile:
         self.maxCoolDown = 40
         self.collideable = True
 
+        if self.type == 4:
+            self.collideable = False
+
     def update(self):
         if not self.timer:
             self.collideable = False
