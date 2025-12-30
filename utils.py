@@ -66,3 +66,13 @@ def draw_grid(surface, camera, layer_speed):
             (grid_width - offset_x, y - offset_y),
             1
         )
+
+def test_for_controller():
+    joystick_count = pygame.joystick.get_count()
+    if joystick_count > 0:
+        controller = pygame.joystick.Joystick(0)
+        print(f"Controller detected: {controller.get_name()}")
+    else:
+        print("No controller found.")
+        controller = None
+    return controller

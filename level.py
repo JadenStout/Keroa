@@ -5,6 +5,23 @@ class Tile:
         self.rect = pygame.Rect(x, y, w, h)
         self.layer = layer
         self.type = type
+        self.timer = 30
+        self.cooldown = 0
+        self.maxCoolDown = 40
+        self.collideable = True
+
+        if self.type == 4:
+            self.collideable = False
+
+    def update(self):
+        if not self.timer:
+            self.collideable = False
+            if self.cooldown <= self.maxCoolDown:
+                self.cooldown += 1
+            else:
+                self.timer = 40
+                self.cooldown = 0
+                self.collideable = True
 
 def load_level(filename="maps/map.txt"):
     tiles = {

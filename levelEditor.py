@@ -4,6 +4,9 @@ import level
 import utils
 
 pygame.init()
+pygame.joystick.init()
+
+controller = utils.test_for_controller()
 
 resolutions = {
     "1080x640": (1080, 640),
@@ -22,8 +25,15 @@ gameHeight = 640
 window = pygame.display.set_mode((screenWidth, screenHeight))
 pygame.display.set_caption("Collision Test")
 
-game_surface = pygame.Surface((gameWidth, gameHeight))
+gameSurface = pygame.Surface((gameWidth, gameHeight))
 clock = pygame.time.Clock()
+pygame.mouse.set_visible(False)
+clicking = False
+
+debugFont = pygame.font.Font(None, 32)
+debugHeader = debugFont.render('-Debug-', True, (255,255,255))
+layerHeader = debugFont.render('-FocusLayer-', True, (255,255,255))
+layerToTileHeader = debugFont.render('-Layer or Tile Scroll-', True, (255,255,255))
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
@@ -32,7 +42,9 @@ playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
 
 player = Player((200, 200), (64, 64), playerSpriteSheet)
-debugSlider = utils.Slider(20, 20, sliderSpriteSheet)
+debugSlider = utils.Slider(20, 50, sliderSpriteSheet)
+focusLayerSlider = utils.Slider(20, 106, sliderSpriteSheet)
+layerToTileSlider = utils.Slider(20, 162, sliderSpriteSheet)
 
 player.debug = True
 
@@ -72,6 +84,8 @@ amountOfTypes = 5
 current_tile = []
 selected_tile = None
 
+playerSpawnPoint = [0,0]
+
 def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
     return mx / scaleX, my / scaleY
@@ -97,8 +111,10 @@ while running:
                 current_map_index = (current_map_index + 1) % len(map_files)
                 map_name = map_files[current_map_index]
                 tiles = level.load_level(os.path.join(mapFolder, map_name))
+                for tile in tiles['layer_0']:
+                    if tile.type == 4:
+                        player.x, player.y = tile.rect.x, tile.rect.y
                 camera = [0, 0]
-                player.x, player.y = 200, 200
                 print(f"Loaded map: {map_name}")
 
             if event.key == pygame.K_BACKSPACE:
@@ -116,16 +132,32 @@ while running:
                 type -= 1
 
         if event.type == pygame.MOUSEBUTTONDOWN:
+            clicking = True
             mx, my = get_game_mouse_pos()
 
             if debugSlider.rect.collidepoint((mx, my)):
                 debugSlider.state = not debugSlider.state
 
-            if event.button == 4 and layer < 1:
-                layer += 1
+            if focusLayerSlider.rect.collidepoint((mx, my)):
+                focusLayerSlider.state = not focusLayerSlider.state
 
-            if event.button == 5 and layer > -1:
-                layer -= 1
+            if layerToTileSlider.rect.collidepoint((mx, my)):
+                layerToTileSlider.state = not layerToTileSlider.state
+
+
+            if layerToTileSlider.state:
+                if event.button == 4 and layer < 1:
+                    layer += 1
+
+                if event.button == 5 and layer > -1:
+                    layer -= 1
+
+            elif not layerToTileSlider.state:
+                if event.button == 4  and type < amountOfTypes:
+                    type += 1
+
+                if event.button == 5 and type > 0:
+                    type -= 1
 
             if event.button == 1:
                 selected_tile = None
@@ -168,21 +200,58 @@ while running:
                 else:
                     current_tile = [[posx, posy]]
 
-    player.update(dt, keys, tiles)
+        if event.type == pygame.MOUSEBUTTONUP:
+            clicking = False
+
+    player.update(dt, keys, tiles, controller)
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
 
-    game_surface.fill((30, 30, 30))
+    gameSurface.fill((30, 30, 30))
     player.debug = debugSlider.state
 
-    for layer_name, tiles_list in tiles.items():
-        if layer_name != 'layer_1':
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
-            for tile in tiles_list:
-                pygame.draw.rect(
-                    game_surface,
+
+    for tile in tiles['layer_0']:
+        if tile.type == 5:
+            tile.update()
+
+    if focusLayerSlider.state:
+        for layer_name, tiles_list in tiles.items():
+            if layer_name != 'layer_1':
+                layer_index = int(layer_name.split('_')[1])
+                speed = layer_speeds[layer_index]
+                for tile in tiles_list:
+                    pygame.draw.rect(
+                        gameSurface,
+                        types[tile.type],
+                        (
+                            tile.rect.x - camera[0] * speed,
+                            tile.rect.y - camera[1] * speed,
+                            tile.rect.w,
+                            tile.rect.h
+                        )
+                    )
+
+        player.draw(gameSurface, camera)
+
+        for tile in tiles['layer_1']:
+            pygame.draw.rect(
+                gameSurface,
+                types[tile.type],
+                (
+                    tile.rect.x - camera[0] * 1.15,
+                    tile.rect.y - camera[1] * 1.15,
+                    tile.rect.w,
+                    tile.rect.h
+                )
+            )
+        
+    elif not focusLayerSlider.state:
+        speed = layer_speeds[layer]
+        for tile in tiles[f'layer_{layer}']:
+            pygame.draw.rect(
+                    gameSurface,
                     types[tile.type],
                     (
                         tile.rect.x - camera[0] * speed,
@@ -191,20 +260,9 @@ while running:
                         tile.rect.h
                     )
                 )
+        
+        player.draw(gameSurface, camera)
 
-    player.draw(game_surface, camera)
-
-    for tile in tiles['layer_1']:
-        pygame.draw.rect(
-            game_surface,
-            types[tile.type],
-            (
-                tile.rect.x - camera[0] * 1.15,
-                tile.rect.y - camera[1] * 1.15,
-                tile.rect.w,
-                tile.rect.h
-            )
-        )
 
     if len(current_tile) == 1:
         mx, my = get_game_mouse_pos()
@@ -217,7 +275,7 @@ while running:
         h = abs(y2 - y1) + 64
 
         pygame.draw.rect(
-            game_surface,
+            gameSurface,
             (255, 255, 255),
             (left - camera[0] * layer_speeds[layer],
              top  - camera[1] * layer_speeds[layer],
@@ -231,7 +289,7 @@ while running:
         y = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
 
         pygame.draw.rect(
-            game_surface,
+            gameSurface,
             (100, 100, 100),
             (x - camera[0] * layer_speeds[layer],
              y - camera[1] * layer_speeds[layer],
@@ -243,7 +301,7 @@ while running:
         layer_index, tile = selected_tile
         speed = layer_speeds[layer_index]
         pygame.draw.rect(
-            game_surface,
+            gameSurface,
             (0, 0, 0),
             (
                 tile.rect.x - camera[0] * speed,
@@ -255,15 +313,26 @@ while running:
         )
 
     pygame.draw.rect(
-        game_surface,
+        gameSurface,
         types[type],
         (gameWidth - 128, 10, 64, 64)
     )
 
-    debugSlider.update(game_surface)
+    layerBody = debugFont.render('layer: ' + str(layer), True, (255,255,255))
+    debugSlider.update(gameSurface)
+    focusLayerSlider.update(gameSurface)
+    layerToTileSlider.update(gameSurface)
+    gameSurface.blit(debugHeader, (20, 20))
+    gameSurface.blit(layerHeader, (20, 80))
+    gameSurface.blit(layerToTileHeader, (20, 140))
+    gameSurface.blit(layerBody, (gameWidth - 130, 80))
+
+    pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
+    if clicking:
+        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
 
     scaled = pygame.transform.scale(
-        game_surface,
+        gameSurface,
         (screenWidth, screenHeight)
     )
     window.blit(scaled, (0, 0))
