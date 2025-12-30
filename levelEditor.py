@@ -33,7 +33,7 @@ clicking = False
 debugFont = pygame.font.Font(None, 32)
 debugHeader = debugFont.render('-Debug-', True, (255,255,255))
 layerHeader = debugFont.render('-FocusLayer-', True, (255,255,255))
-layerToTileHeader = debugFont.render('-Layer or Tile Scroll-', True, (255,255,255))
+onGridToOffGridHeader = debugFont.render('-OnGrid-', True, (255,255,255))
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
@@ -44,7 +44,7 @@ sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
 player = Player((200, 200), (64, 64), playerSpriteSheet)
 debugSlider = utils.Slider(20, 50, sliderSpriteSheet)
 focusLayerSlider = utils.Slider(20, 106, sliderSpriteSheet)
-layerToTileSlider = utils.Slider(20, 162, sliderSpriteSheet)
+onGridToOffGrid = utils.Slider(20, 162, sliderSpriteSheet)
 
 player.debug = True
 
@@ -63,6 +63,7 @@ camera = [0, 0]
 running = True
 
 layer = 0
+layerToTile = False
 layer_speeds = {
     -1: 0.75,
     0: 1.0,
@@ -125,6 +126,9 @@ while running:
                 elif len(current_tile) == 1:
                     current_tile = []
 
+            if event.key == pygame.K_LALT:
+                layerToTile = not layerToTile
+
             if event.key == pygame.K_UP and type < amountOfTypes:
                 type += 1
 
@@ -141,18 +145,18 @@ while running:
             if focusLayerSlider.rect.collidepoint((mx, my)):
                 focusLayerSlider.state = not focusLayerSlider.state
 
-            if layerToTileSlider.rect.collidepoint((mx, my)):
-                layerToTileSlider.state = not layerToTileSlider.state
+            if onGridToOffGrid.rect.collidepoint((mx, my)):
+                onGridToOffGrid.state = not onGridToOffGrid.state
 
 
-            if layerToTileSlider.state:
+            if layerToTile:
                 if event.button == 4 and layer < 1:
                     layer += 1
 
                 if event.button == 5 and layer > -1:
                     layer -= 1
 
-            elif not layerToTileSlider.state:
+            elif not layerToTile:
                 if event.button == 4  and type < amountOfTypes:
                     type += 1
 
@@ -319,13 +323,15 @@ while running:
     )
 
     layerBody = debugFont.render('layer: ' + str(layer), True, (255,255,255))
+    tileBody = debugFont.render('Tile: ' + str(type), True, (255,255,255))
     debugSlider.update(gameSurface)
     focusLayerSlider.update(gameSurface)
-    layerToTileSlider.update(gameSurface)
+    onGridToOffGrid.update(gameSurface)
     gameSurface.blit(debugHeader, (20, 20))
     gameSurface.blit(layerHeader, (20, 80))
-    gameSurface.blit(layerToTileHeader, (20, 140))
+    gameSurface.blit(onGridToOffGridHeader, (20, 140))
     gameSurface.blit(layerBody, (gameWidth - 130, 80))
+    gameSurface.blit(tileBody, (gameWidth - 130, 110))
 
     pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
     if clicking:
