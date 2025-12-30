@@ -4,6 +4,9 @@ import level
 import utils
 
 pygame.init()
+pygame.joystick.init()
+
+controller = utils.test_for_controller()
 
 resolutions = {
     "1080x640": (1080, 640),
@@ -196,7 +199,7 @@ while running:
         if event.type == pygame.MOUSEBUTTONUP:
             clicking = False
 
-    player.update(dt, keys, tiles)
+    player.update(dt, keys, tiles, controller)
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1

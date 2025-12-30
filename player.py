@@ -29,6 +29,7 @@ class Player:
 
         self.debug = False
         self.ground_tile = None
+        self.jump_was_down = False
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -47,7 +48,7 @@ class Player:
         else:
             self.current_animation = "running"
 
-    def update(self, dt, keys, tiles):
+    def update(self, dt, keys, tiles, controller):
         if self.debug:
             self.velocity.xy = (0, 0)
 
@@ -75,16 +76,39 @@ class Player:
             return
 
         self.velocity.x = 0
-        if keys[pygame.K_a]:
-            self.velocity.x -= self.speed
-            self.facing_right = False
-        if keys[pygame.K_d]:
-            self.velocity.x += self.speed
-            self.facing_right = True
-        
-        if keys[pygame.K_SPACE] and self.on_ground:
-            self.velocity.y = -self.jump_power
-            self.on_ground = False
+
+        if controller == None:
+            if keys[pygame.K_a]:
+                self.velocity.x -= self.speed
+                self.facing_right = False
+            if keys[pygame.K_d]:
+                self.velocity.x += self.speed
+                self.facing_right = True
+            
+            if keys[pygame.K_SPACE] and self.on_ground:
+                self.velocity.y = -self.jump_power
+                self.on_ground = False
+        else:
+            jump_down = controller.get_button(0)
+            jump_pressed = jump_down and not self.jump_was_down
+            self.jump_was_down = jump_down
+
+            if jump_pressed and self.on_ground:
+                self.velocity.y = -self.jump_power
+                self.on_ground = False
+
+            axis_x = controller.get_axis(0)
+            deadzone = 0.2
+
+            if abs(axis_x) < deadzone:
+                self.velocity.x = 0
+            else:
+                self.velocity.x = axis_x * self.speed
+
+                if axis_x < 0:
+                    self.facing_right = False
+                else:
+                    self.facing_right = True
 
         self.velocity.y += self.gravity * dt
         if self.velocity.y > 2000:

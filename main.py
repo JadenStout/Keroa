@@ -1,8 +1,11 @@
-import pygame, sys
+import pygame, sys, utils
 from player import Player
 import level
 
 pygame.init()
+pygame.joystick.init()
+
+controller = utils.test_for_controller()
 
 resolutions = {
     "1080x640": (1080, 640),
@@ -69,19 +72,24 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 pygame.quit()
                 sys.exit()
-        
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            clicking = True
 
-        if event.type == pygame.MOUSEBUTTONUP:
-            clicking = False
+        if controller == None:
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                clicking = True
 
-    player.update(dt, keys, tiles)
+            if event.type == pygame.MOUSEBUTTONUP:
+                clicking = False
+
+    player.update(dt, keys, tiles, controller)
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
 
     gameSurface.fill((30, 30, 30))
+
+    for tile in tiles['layer_0']:
+        if tile.type == 5:
+            tile.update()
 
     for layer_name, tiles_list in tiles.items():
         if layer_name != 'layer_1':
@@ -113,9 +121,10 @@ while running:
             )
         )
 
-    pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
-    if clicking:
-        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
+    if controller == None:
+        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
+        if clicking:
+            pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
 
     scaled = pygame.transform.scale(
         gameSurface,
