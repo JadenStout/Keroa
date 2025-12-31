@@ -9,6 +9,7 @@ class Tile:
         self.cooldown = 0
         self.maxCoolDown = 40
         self.collideable = True
+        self.toggleState = False
 
         if self.type == 4:
             self.collideable = False

@@ -14,12 +14,12 @@ resolutions = {
     "1920x1080": (1920, 1080),
 }
 
-currentResolution = "1080x640"
+currentResolution = "1920x1080"
 
 screenWidth, screenHeight = resolutions[currentResolution]
 
-gameWidth  = 1080
-gameHeight = 640
+gameWidth  = resolutions[currentResolution][0]
+gameHeight = resolutions[currentResolution][1]
 
 window = pygame.display.set_mode((screenWidth, screenHeight), pygame.NOFRAME)
 pygame.display.set_caption("Collision Test")
@@ -49,7 +49,9 @@ types = {
     2: (60, 60, 60),
     3: (150, 20, 20),
     4: (20, 20, 150),
-    5: (20, 150, 20)
+    5: (78, 185, 101), 
+    6: (255, 250, 143),
+    7: (193, 105, 64)
 }
 
 layer_speeds = {

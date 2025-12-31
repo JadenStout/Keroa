@@ -17,6 +17,8 @@ class Player:
         self.facing_right = True
         self.layer = 0
 
+        self.health = 5
+
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
             "running":  [[64, 64], 10, 0.12],
@@ -29,7 +31,14 @@ class Player:
 
         self.debug = False
         self.ground_tile = None
-        self.jump_was_down = False
+        self.jumpWasDown = False
+        self.mouseWasPressed = False
+
+        self.attackRect = None
+        self.attackCooldown = 30
+        self.attackCooldownMax = 30
+        self.upAttack = None
+        self.attackSize = 128
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -47,6 +56,32 @@ class Player:
             self.current_animation = "idle"
         else:
             self.current_animation = "running"
+
+    def left_clicked(self):
+        pressed = pygame.mouse.get_pressed()[0]
+        if pressed and not self.mouseWasPressed:
+            self.mouseWasPressed = True
+            return True
+
+        if not pressed:
+            if self.attackCooldown < self.attackCooldownMax:
+                self.attackCooldown += 1
+            self.mouseWasPressed = False
+
+        return False
+    
+    def left_trigger(self, controller):
+        pressed = controller.get_axis(5)
+        if pressed > 0 and not self.mouseWasPressed:
+            self.mouseWasPressed = True
+            return True
+
+        if pressed < 0:
+            if self.attackCooldown < self.attackCooldownMax:
+                self.attackCooldown += 1
+            self.mouseWasPressed = False
+
+        return False
 
     def update(self, dt, keys, tiles, controller):
         if self.debug:
@@ -84,14 +119,32 @@ class Player:
             if keys[pygame.K_d]:
                 self.velocity.x += self.speed
                 self.facing_right = True
+
+            if keys[pygame.K_s]:
+                self.upAttack = False
+            elif keys[pygame.K_w]:
+                self.upAttack = True
+            else:
+                self.upAttack = None
             
             if keys[pygame.K_SPACE] and self.on_ground:
                 self.velocity.y = -self.jump_power
                 self.on_ground = False
+
+            if self.left_clicked() and self.attackCooldown == self.attackCooldownMax:
+                self.attackCooldown = 0
+                if self.upAttack != None:
+                    if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                    if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                else:
+                    if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                    if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+            else:
+                self.attackRect = None
         else:
             jump_down = controller.get_button(0)
-            jump_pressed = jump_down and not self.jump_was_down
-            self.jump_was_down = jump_down
+            jump_pressed = jump_down and not self.jumpWasDown
+            self.jumpWasDown = jump_down
 
             if jump_pressed and self.on_ground:
                 self.velocity.y = -self.jump_power
@@ -109,6 +162,27 @@ class Player:
                     self.facing_right = False
                 else:
                     self.facing_right = True
+
+            axis_y = controller.get_axis(1)
+
+            if abs(axis_y) > deadzone:
+                if axis_y > 0:
+                    self.upAttack = False
+                elif axis_y < 0:
+                    self.upAttack = True
+            else:
+                self.upAttack = None
+
+            if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax:
+                self.attackCooldown = 0
+                if self.upAttack != None:
+                    if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                    if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                else:
+                    if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                    if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+            else:
+                self.attackRect = None
 
         self.velocity.y += self.gravity * dt
         if self.velocity.y > 2000:
@@ -192,3 +266,5 @@ class Player:
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+        if self.attackRect:
+            pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
