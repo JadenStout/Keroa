@@ -150,25 +150,26 @@ class Player:
                 self.velocity.y = -self.jump_power
                 self.on_ground = False
 
-            axis_x = controller.get_axis(0)
-            deadzone = 0.2
+            axisX = controller.get_axis(0)
+            deadzoneX = 0.2
+            deadzoneY = 0.5
 
-            if abs(axis_x) < deadzone:
+            if abs(axisX) < deadzoneX:
                 self.velocity.x = 0
             else:
-                self.velocity.x = axis_x * self.speed
+                self.velocity.x = axisX * self.speed
 
-                if axis_x < 0:
+                if axisX < 0:
                     self.facing_right = False
                 else:
                     self.facing_right = True
 
-            axis_y = controller.get_axis(1)
+            axisY = controller.get_axis(1)
 
-            if abs(axis_y) > deadzone:
-                if axis_y > 0:
+            if abs(axisY) > deadzoneY:
+                if axisY > 0:
                     self.upAttack = False
-                elif axis_y < 0:
+                elif axisY < 0:
                     self.upAttack = True
             else:
                 self.upAttack = None
