@@ -93,15 +93,18 @@ while running:
 
     gameSurface.fill((30, 30, 30))
 
-    for tile in tiles['layer_0']:
-        if tile.type == 5:
-            tile.update()
-
     for layer_name, tiles_list in tiles.items():
         if layer_name != 'layer_1':
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
-            for tile in tiles_list:
+            for num, tile in enumerate(tiles_list):
+                if layer_name == 'layer_0':
+                    if tile.type == 5:
+                        tile.update()
+                    if tile.type == 7:
+                        if player.attackRect and player.attackRect.colliderect(tile.rect):
+                            tiles['layer_0'][num-1].open()
+                            
                 if tile.type != 4:
                     pygame.draw.rect(
                         gameSurface,

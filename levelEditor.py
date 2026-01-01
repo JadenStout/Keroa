@@ -105,10 +105,8 @@ def render_graphics(mx, my):
                         if tile.type == 5:
                             tile.update()
                         if tile.type == 7:
-                            print('lever detected')
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tiles['layer_0'][num-1].open()
-                                print('collided')
 
                     pygame.draw.rect( 
                         gameSurface,
