@@ -24,6 +24,9 @@ class Tile:
                 self.cooldown = 0
                 self.collideable = True
 
+    def open(self):
+        self.collideable = not self.collideable
+
 def load_level(filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],

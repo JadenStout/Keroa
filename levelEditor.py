@@ -94,17 +94,23 @@ def get_game_mouse_pos():
     return mx / scaleX, my / scaleY
 
 def render_graphics(mx, my):
-    for tile in tiles['layer_0']:
-        if tile.type == 5:
-            tile.update()
 
     if focusLayerSlider.state:
         for layer_name, tiles_list in tiles.items():
             if layer_name != 'layer_1':
                 layer_index = int(layer_name.split('_')[1])
                 speed = layer_speeds[layer_index]
-                for tile in tiles_list:
-                    pygame.draw.rect(
+                for num, tile in enumerate(tiles_list):
+                    if layer_name == 'layer_0':
+                        if tile.type == 5:
+                            tile.update()
+                        if tile.type == 7:
+                            print('lever detected')
+                            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                                tiles['layer_0'][num-1].open()
+                                print('collided')
+
+                    pygame.draw.rect( 
                         gameSurface,
                         types[tile.type],
                         (
@@ -202,7 +208,7 @@ def slider_collision(mx, my):
     if onGridToOffGrid.rect.collidepoint((mx, my)):
         onGridToOffGrid.state = not onGridToOffGrid.state
 
-def select_tile():
+def select_tile(current_tile):
     selected_tile = None
     for layer_name, tiles_list in tiles.items():
         layer_index = int(layer_name.split('_')[1])
@@ -334,7 +340,7 @@ while running:
                     type -= 1
 
             if event.button == 1:
-                selected_tile, current_tile = select_tile()
+                selected_tile, current_tile = select_tile(current_tile)
 
             if event.button == 3:
                 current_tile = new_tile(current_tile, tiles)
