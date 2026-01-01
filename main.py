@@ -110,16 +110,30 @@ while running:
                                 tile.hit()
 
                 if tile.type != 4:
-                    pygame.draw.rect(
-                        gameSurface,
-                        types[tile.type],
-                        (
-                            tile.rect.x - camera[0] * speed,
-                            tile.rect.y - camera[1] * speed,
-                            tile.rect.w,
-                            tile.rect.h
+                    if tile.type == 8 and (tile.damaged or tile.health <= 0):
+                        print('hit')
+                        pygame.draw.rect( 
+                            gameSurface,
+                            (255,255,255),
+                            (
+                                tile.rect.x - camera[0] * speed,
+                                tile.rect.y - camera[1] * speed,
+                                tile.rect.w,
+                                tile.rect.h
+                            )
                         )
-                    )
+                        tile.damaged = False
+                    else:
+                        pygame.draw.rect( 
+                            gameSurface,
+                            types[tile.type],
+                            (
+                                tile.rect.x - camera[0] * speed,
+                                tile.rect.y - camera[1] * speed,
+                                tile.rect.w,
+                                tile.rect.h
+                            )
+                        )
 
     player.draw(gameSurface, camera)
 

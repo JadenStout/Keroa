@@ -10,6 +10,7 @@ class Tile:
         self.maxCoolDown = 40
         self.collideable = True
         self.toggleState = False
+        self.damaged = False
         
         if self.type == 8:
             self.health = 5
@@ -30,6 +31,7 @@ class Tile:
         self.collideable = not self.collideable
 
     def hit(self):
+        self.damaged = True
         self.health -= 1
         if self.health <= 0:
             self.collideable = False
