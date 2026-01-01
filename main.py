@@ -51,7 +51,8 @@ types = {
     4: (20, 20, 150),
     5: (78, 185, 101), 
     6: (255, 250, 143),
-    7: (193, 105, 64)
+    7: (193, 105, 64),
+    8: (34, 32, 52)
 }
 
 layer_speeds = {
@@ -101,10 +102,13 @@ while running:
                 if layer_name == 'layer_0':
                     if tile.type == 5:
                         tile.update()
-                    if tile.type == 7:
+                    if tile.type == 7 and player.on_ground:
                         if player.attackRect and player.attackRect.colliderect(tile.rect):
                             tiles['layer_0'][num-1].open()
-                            
+                    if tile.type == 8:
+                            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                                tile.hit()
+
                 if tile.type != 4:
                     pygame.draw.rect(
                         gameSurface,

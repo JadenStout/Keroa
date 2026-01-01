@@ -10,7 +10,9 @@ class Tile:
         self.maxCoolDown = 40
         self.collideable = True
         self.toggleState = False
-
+        
+        if self.type == 8:
+            self.health = 5
         if self.type == 4:
             self.collideable = False
 
@@ -26,6 +28,11 @@ class Tile:
 
     def open(self):
         self.collideable = not self.collideable
+
+    def hit(self):
+        self.health -= 1
+        if self.health <= 0:
+            self.collideable = False
 
 def load_level(filename="maps/map.txt"):
     tiles = {

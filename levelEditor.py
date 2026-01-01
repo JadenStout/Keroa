@@ -78,11 +78,12 @@ types = {
     4: (20, 20, 150),
     5: (78, 185, 101), 
     6: (255, 250, 143),
-    7: (193, 105, 64)
+    7: (193, 105, 64),
+    8: (34, 32, 52)
 }
 
 type = 0
-amountOfTypes = 7
+amountOfTypes = 8
 
 current_tile = []
 selected_tile = None
@@ -94,7 +95,6 @@ def get_game_mouse_pos():
     return mx / scaleX, my / scaleY
 
 def render_graphics(mx, my):
-
     if focusLayerSlider.state:
         for layer_name, tiles_list in tiles.items():
             if layer_name != 'layer_1':
@@ -104,9 +104,12 @@ def render_graphics(mx, my):
                     if layer_name == 'layer_0':
                         if tile.type == 5:
                             tile.update()
-                        if tile.type == 7:
+                        if tile.type == 7 and player.on_ground:
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tiles['layer_0'][num-1].open()
+                        if tile.type == 8:
+                            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                                tile.hit()
 
                     pygame.draw.rect( 
                         gameSurface,
