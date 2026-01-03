@@ -70,3 +70,23 @@ def save_map(filename, tiles):
                 f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}\n")
             f.write("\n")
     print(f"Map saved to {filename}")
+
+
+class State:
+    def __init__(self, stateName):
+        self.tiles = load_level(f"maps/{stateName}.txt")
+
+class StateManager:
+    def __init__(self):
+        self.states = {}
+        self.currentState = None
+
+    def add_state(self, stateName, state):
+        self.states[stateName] = state
+    
+    def load_state(self, stateName):
+        state = State(stateName)
+        self.add_state(stateName, state)
+    
+    def set_state(self, stateName):
+        self.currentState = stateName
