@@ -18,7 +18,6 @@ def get_sprites(spritesheet, animations):
 
     return extracted_animations
 
-
 class Slider:
     def __init__(self, x, y, spriteSheet):
         self.x = x

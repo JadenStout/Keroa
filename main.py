@@ -40,19 +40,25 @@ running = True
 
 tiles = level.load_level()
 for tile in tiles['layer_0']:
-    if tile.type == 4:
+    if (tile.type == 0 and tile.typeIdentifier == 1):
         player.x, player.y = tile.rect.x, tile.rect.y
 
 types = {
-    0: (40, 40, 40),
-    1: (50, 50, 50),
-    2: (60, 60, 60),
-    3: (150, 20, 20),
-    4: (20, 20, 150),
-    5: (78, 185, 101), 
-    6: (255, 250, 143),
-    7: (193, 105, 64),
-    8: (34, 32, 52)
+    0: { # - Blocks -
+        0: (40, 40, 40),
+        1: (50, 50, 50),
+        2: (60, 60, 60),
+        3: (150, 20, 20),
+        4: (20, 20, 150),
+        5: (78, 185, 101), 
+        6: (255, 250, 143),
+        7: (193, 105, 64),
+        8: (34, 32, 52) 
+    },
+    1: { # - Entities -
+        0: (20, 20, 150),
+        1: (106, 190, 48)
+    }
 }
 
 layer_speeds = {
@@ -64,6 +70,67 @@ layer_speeds = {
 def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
     return mx / scaleX, my / scaleY
+
+def render_graphics(mx, my):
+    gameSurface.fill((30, 30, 30))
+    for layer_name, tiles_list in tiles.items():
+        if layer_name != 'layer_1':
+            layer_index = int(layer_name.split('_')[1])
+            speed = layer_speeds[layer_index]
+            for num, tile in enumerate(tiles_list):
+                if layer_name == 'layer_0':
+                    if (tile.type == 5 and tile.typeIdentifier == 0):
+                        tile.update()
+                    if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground:
+                        if player.attackRect and player.attackRect.colliderect(tile.rect):
+                            tiles['layer_0'][num-1].open()
+                    if (tile.type == 8 and tile.typeIdentifier == 0):
+                            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                                tile.hit()
+
+                if (tile.typeIdentifier == 0 and tile.type != 4):
+                    if (tile.type == 8 and tile.typeIdentifier == 0) and (tile.damaged or tile.health <= 0):
+                        pygame.draw.rect( 
+                            gameSurface,
+                            (255,255,255),
+                            (
+                                tile.rect.x - camera[0] * speed,
+                                tile.rect.y - camera[1] * speed,
+                                tile.rect.w,
+                                tile.rect.h
+                            )
+                        )
+                        tile.damaged = False
+                    else:
+                        pygame.draw.rect( 
+                            gameSurface,
+                            types[tile.typeIdentifier][tile.type],
+                            (
+                                tile.rect.x - camera[0] * speed,
+                                tile.rect.y - camera[1] * speed,
+                                tile.rect.w,
+                                tile.rect.h
+                            )
+                        )
+
+    player.draw(gameSurface, camera)
+
+    for tile in tiles['layer_1']:
+        pygame.draw.rect(
+            gameSurface,
+            types[tile.typeIdentifier][tile.type],
+            (
+                tile.rect.x - camera[0] * 1.15,
+                tile.rect.y - camera[1] * 1.15,
+                tile.rect.w,
+                tile.rect.h
+            )
+        )
+
+    if controller == None:
+        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
+        if clicking:
+            pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
 
 while running:
     dt = clock.tick(60) / 1000
@@ -91,68 +158,8 @@ while running:
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1
-
-    gameSurface.fill((30, 30, 30))
-
-    for layer_name, tiles_list in tiles.items():
-        if layer_name != 'layer_1':
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
-            for num, tile in enumerate(tiles_list):
-                if layer_name == 'layer_0':
-                    if tile.type == 5:
-                        tile.update()
-                    if tile.type == 7 and player.on_ground:
-                        if player.attackRect and player.attackRect.colliderect(tile.rect):
-                            tiles['layer_0'][num-1].open()
-                    if tile.type == 8:
-                            if player.attackRect and player.attackRect.colliderect(tile.rect):
-                                tile.hit()
-
-                if tile.type != 4:
-                    if tile.type == 8 and (tile.damaged or tile.health <= 0):
-                        print('hit')
-                        pygame.draw.rect( 
-                            gameSurface,
-                            (255,255,255),
-                            (
-                                tile.rect.x - camera[0] * speed,
-                                tile.rect.y - camera[1] * speed,
-                                tile.rect.w,
-                                tile.rect.h
-                            )
-                        )
-                        tile.damaged = False
-                    else:
-                        pygame.draw.rect( 
-                            gameSurface,
-                            types[tile.type],
-                            (
-                                tile.rect.x - camera[0] * speed,
-                                tile.rect.y - camera[1] * speed,
-                                tile.rect.w,
-                                tile.rect.h
-                            )
-                        )
-
-    player.draw(gameSurface, camera)
-
-    for tile in tiles['layer_1']:
-        pygame.draw.rect(
-            gameSurface,
-            types[tile.type],
-            (
-                tile.rect.x - camera[0] * 1.15,
-                tile.rect.y - camera[1] * 1.15,
-                tile.rect.w,
-                tile.rect.h
-            )
-        )
-
-    if controller == None:
-        pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 8, 1)
-        if clicking:
-            pygame.draw.circle(gameSurface, (255,255,255), (mx, my), 4)
+    
+    render_graphics(mx, my)
 
     scaled = pygame.transform.scale(
         gameSurface,

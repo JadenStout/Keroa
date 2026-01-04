@@ -1,10 +1,11 @@
 import pygame, utils
 
 class Tile:
-    def __init__(self, x, y, w, h, layer, type):
+    def __init__(self, x, y, w, h, layer, type, typeIdentifier):
         self.rect = pygame.Rect(x, y, w, h)
         self.layer = layer
         self.type = type
+        self.typeIdentifier = typeIdentifier
         self.timer = 30
         self.cooldown = 0
         self.maxCoolDown = 40
@@ -12,9 +13,9 @@ class Tile:
         self.toggleState = False
         self.damaged = False
         
-        if self.type == 8:
+        if self.type == 8 and self.typeIdentifier == 0:
             self.health = 5
-        if self.type == 4:
+        if self.type == 0 and self.typeIdentifier == 1:
             self.collideable = False
 
     def update(self):
@@ -57,8 +58,8 @@ def load_level(filename="maps/map.txt"):
                 continue
 
             if current_layer is not None:
-                x, y, w, h, layer, type = map(int, line.split(","))
-                tiles[current_layer].append(Tile(x, y, w, h, layer, type))
+                x, y, w, h, layer, type, typeIdentifier = map(int, line.split(","))
+                tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
 
     return tiles
 
@@ -67,7 +68,7 @@ def save_map(filename, tiles):
         for layer_name, tile_list in tiles.items():
             f.write(f"{layer_name}\n")
             for tile in tile_list:
-                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}\n")
+                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}, {tile.typeIdentifier}\n")
             f.write("\n")
     print(f"Map saved to {filename}")
 
