@@ -75,6 +75,7 @@ def save_map(filename, tiles):
 class State:
     def __init__(self, stateName):
         self.tiles = load_level(f"maps/{stateName}.txt")
+        self.player = False
 
 class StateManager:
     def __init__(self):
