@@ -37,6 +37,38 @@ class Tile:
         if self.health <= 0:
             self.collideable = False
 
+class NPC(Tile):
+    def __init__(self, x, y, w, h, layer, type):
+        super.__init__(x, y, w, h, layer, type, 1)
+
+        NPCSpriteSheet = pygame.image.load(utils.resource_path(f'assets/1/{type}.png')).convert_alpha()
+
+        self.animationsInfo = {
+            "idle":     [[64, 64], 5, 0.12],
+        }
+
+        self.animations = utils.get_sprites(NPCSpriteSheet, self.animationsInfo)
+        self.currentAnimation = "idle"
+        self.frame_index = 0
+        self.facingRight = False
+
+    def update(self, surf, camera):
+        info = self.animations_info[self.current_animation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
+
+    def draw(self, surf, camera):
+        frameList = self.animations[self.current_animation]
+        frame = frameList[int(self.frameIndex)]
+
+        frame_draw = frame if not self.facingRight else pygame.transform.flip(frame, True, False)
+
+        surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+
 def load_level(filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],
@@ -71,7 +103,6 @@ def save_map(filename, tiles):
                 f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}, {tile.typeIdentifier}\n")
             f.write("\n")
     print(f"Map saved to {filename}")
-
 
 class State:
     def __init__(self, stateName):
