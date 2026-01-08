@@ -90,6 +90,7 @@ types = {
     }
 }
 
+# type[0] iden, type[1] actual tile
 type = [0, 0]
 
 
@@ -161,6 +162,7 @@ def render_selections():
             5
         )
 
+# holds tile updates as well as their graphics
 def render_graphics(mx, my):
     gameSurface.fill((30, 30, 30))
 
@@ -173,6 +175,10 @@ def render_graphics(mx, my):
                     if layer_name == 'layer_0':
                         if (tile.type == 5 and tile.typeIdentifier == 0):
                             tile.update()
+                        if (tile.type == 1 and tile.typeIdentifier == 1) and player.on_ground:
+                            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                                tile.textCounter += 1
+                            tile.display_text(gameSurface, screenWidth, screenHeight)
                         if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground:
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tiles['layer_0'][num-1].open()
@@ -275,9 +281,17 @@ def new_tile(current_tile, tiles):
         w = abs(x2 - x1) + 64
         h = abs(y2 - y1) + 64
 
-        tiles[f'layer_{layer}'].append(
-            level.Tile(left, top, w, h, layer, type[1], type[0])
-        )
+        # added for the case where there is an NPC tile
+        if type[0] == 1:
+            if type[1] == 1:
+                tiles[f'layer_{layer}'].append(
+                    level.TempNPC(left, top, w, h, layer, type[1])
+                )
+        else: # if its not an NPC tile just move on with life
+            tiles[f'layer_{layer}'].append(
+                level.Tile(left, top, w, h, layer, type[1], type[0])
+            )
+
         current_tile = []
     else:
         current_tile = [[posx, posy]]

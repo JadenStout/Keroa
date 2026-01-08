@@ -37,6 +37,34 @@ class Tile:
         if self.health <= 0:
             self.collideable = False
 
+class TempNPC(Tile):
+    def __init__(self, x, y, w, h, layer, type):
+        super().__init__(x, y, w, h, layer, type, 1)
+        self.gui_size = 2
+        self.font = pygame.font.Font(None, 16 * self.gui_size)
+        self.text = {
+            1: self.font.render("Hello", False, (255,255,255))
+        }
+        self.textCounter = 0
+
+    def display_text(self, surface, screenWidth, screenHeight):
+        for index, text in self.text.items():
+            if index == self.textCounter:
+                textRect = text.get_rect()
+                backdropWidth = (screenWidth / 2) + (screenWidth / 3)
+                backdrop = pygame.Surface((backdropWidth, (textRect.height * 2)), pygame.SRCALPHA)
+                backdrop.fill((0,0,0,100))
+                
+                surface.blit(backdrop, (
+                    (screenWidth / 2) - (backdropWidth / 2),
+                    (screenHeight - 30) - (textRect.height * 2)
+                ))
+
+                surface.blit(text, (
+                    (screenWidth / 2) - (textRect.width / 2),
+                    (screenHeight - 30) - (textRect.height * 1.5)))
+
+
 class NPC(Tile):
     def __init__(self, x, y, w, h, layer, type):
         super.__init__(x, y, w, h, layer, type, 1)
@@ -90,8 +118,11 @@ def load_level(filename="maps/map.txt"):
                 continue
 
             if current_layer is not None:
-                x, y, w, h, layer, type, typeIdentifier = map(int, line.split(","))
-                tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
+                x, y, w, h, layer, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
+                if typeIdentifier == 1 and type == 1:
+                    tiles[current_layer].append(TempNPC(x, y, w, h, layer, type))
+                else:
+                    tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
 
     return tiles
 
