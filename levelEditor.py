@@ -31,10 +31,11 @@ pygame.mouse.set_visible(False)
 clicking = False
 
 debugFont = pygame.font.Font(None, 32)
-debugHeader = debugFont.render('-Debug-', True, (255,255,255))
-layerHeader = debugFont.render('-FocusLayer-', True, (255,255,255))
-onGridToOffGridHeader = debugFont.render('-OnGrid-', True, (255,255,255))
-blocksToEntityHeader = debugFont.render('-Blocks | Entities-', True, (255,255,255))
+debugHeader = debugFont.render('-Debug-', False, (255,255,255))
+layerHeader = debugFont.render('-FocusLayer-', False, (255,255,255))
+onGridToOffGridHeader = debugFont.render('-OnGrid-', False, (255,255,255))
+blocksToEntityHeader = debugFont.render('-Entities | Blocks-', False, (255,255,255))
+layerToTileHeader = debugFont.render('-Tile | Layer-', False, (255,255,255))
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
@@ -46,7 +47,8 @@ player = Player((200, 200), (64, 64), playerSpriteSheet)
 debugSlider = utils.Slider(20, 50, sliderSpriteSheet)
 focusLayerSlider = utils.Slider(20, 106, sliderSpriteSheet)
 onGridToOffGridSlider = utils.Slider(20, 162, sliderSpriteSheet)
-blocksToEntitySlider = utils.Slider(20, 162+58, sliderSpriteSheet)
+blocksToEntitySlider = utils.Slider(20, 220, sliderSpriteSheet)
+layerToTileSlider = utils.Slider(20, 220+58, sliderSpriteSheet)
 
 player.debug = True
 
@@ -90,6 +92,15 @@ types = {
     }
 }
 
+extraTypeInfo = {
+    1: {
+        1: {
+            "idle": [[97, 92], 1, 0.12],
+            "blink": [[97, 92], 4, 0.12]
+        }
+    }
+}
+
 # type[0] iden, type[1] actual tile
 type = [0, 0]
 
@@ -104,16 +115,19 @@ def get_game_mouse_pos():
     return mx / scaleX, my / scaleY
 
 def draw_tile_rect(tile, speed):
-    pygame.draw.rect( 
-        gameSurface,
-        types[tile.typeIdentifier][tile.type],
-        (
-            tile.rect.x - camera[0] * speed,
-            tile.rect.y - camera[1] * speed,
-            tile.rect.w,
-            tile.rect.h
+    if (tile.type == 1 and tile.typeIdentifier == 1):
+        tile.update(gameSurface, camera)
+    else:
+        pygame.draw.rect( 
+            gameSurface,
+            types[tile.typeIdentifier][tile.type],
+            (
+                tile.rect.x - camera[0] * speed,
+                tile.rect.y - camera[1] * speed,
+                tile.rect.w,
+                tile.rect.h
+            )
         )
-    )
 
 def render_selections():
     if len(current_tile) == 1:
@@ -175,7 +189,7 @@ def render_graphics(mx, my):
                     if layer_name == 'layer_0':
                         if (tile.type == 5 and tile.typeIdentifier == 0):
                             tile.update()
-                        if (tile.type == 1 and tile.typeIdentifier == 1) and player.on_ground:
+                        if (tile.type == 1 and tile.typeIdentifier == 1):
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tile.textCounter += 1
                             tile.display_text(gameSurface, screenWidth, screenHeight)
@@ -237,6 +251,9 @@ def slider_collision(mx, my):
     if onGridToOffGridSlider.rect.collidepoint((mx, my)):
         onGridToOffGridSlider.state = not onGridToOffGridSlider.state
 
+    if layerToTileSlider.rect.collidepoint((mx, my)):
+        layerToTileSlider.state = not layerToTileSlider.state
+
     if blocksToEntitySlider.rect.collidepoint((mx, my)):
         blocksToEntitySlider.state = not blocksToEntitySlider.state
         if blocksToEntitySlider.state:
@@ -287,6 +304,10 @@ def new_tile(current_tile, tiles):
                 tiles[f'layer_{layer}'].append(
                     level.TempNPC(left, top, w, h, layer, type[1])
                 )
+            if type[1] == 0:
+                tiles[f'layer_{layer}'].append(
+                        level.Tile(left, top, w, h, layer, type[1], type[0])
+                    )
         else: # if its not an NPC tile just move on with life
             tiles[f'layer_{layer}'].append(
                 level.Tile(left, top, w, h, layer, type[1], type[0])
@@ -297,6 +318,26 @@ def new_tile(current_tile, tiles):
         current_tile = [[posx, posy]]
     
     return current_tile
+
+def new_offgrid_tile(tiles):
+    posx = mx + camera[0] * layer_speeds[layer]
+    posy = my + camera[1] * layer_speeds[layer]
+
+    left = posx
+    top = posy
+    w = extraTypeInfo[type[0]][type[1]]['idle'][0][0]
+    h = extraTypeInfo[type[0]][type[1]]['idle'][0][1]
+
+    # added for the case where there is an NPC tile
+    if type[0] == 1:
+        if type[1] >= 1:
+            tiles[f'layer_{layer}'].append(
+                level.ElderToad(left, top, w, h, layer, type[1], extraTypeInfo[type[0]][type[1]])
+            )
+    else: # if its not an NPC tile just move on with life
+        tiles[f'layer_{layer}'].append(
+            level.Tile(left, top, w, h, layer, type[1], type[0])
+        )
 
 def del_tile(current_tile, selected_tile, tiles):
     if selected_tile:
@@ -311,9 +352,10 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles = level.load_level(os.path.join(mapFolder, map_name))
+    tiles = level.load_level(extraTypeInfo, os.path.join(mapFolder, map_name))
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
+            print('playerSpawn')
             player.x, player.y = tile.rect.x, tile.rect.y
 
     camera = [0, 0]
@@ -328,12 +370,14 @@ def render_text():
     focusLayerSlider.update(gameSurface)
     onGridToOffGridSlider.update(gameSurface)
     blocksToEntitySlider.update(gameSurface)
+    layerToTileSlider.update(gameSurface)
     gameSurface.blit(debugHeader, (20, 20))
     gameSurface.blit(layerHeader, (20, 80))
     gameSurface.blit(onGridToOffGridHeader, (20, 140))
     gameSurface.blit(layerBody, (gameWidth - 130, 80))
-    gameSurface.blit(tileBody, (gameWidth - 220, 110))
+    gameSurface.blit(tileBody, (gameWidth - 150, 110))
     gameSurface.blit(blocksToEntityHeader, (20, 200))
+    gameSurface.blit(layerToTileHeader, (20, 260))
 
 while running:
     dt = clock.tick(60) / 1000
@@ -375,14 +419,14 @@ while running:
 
             slider_collision(mx, my)
 
-            if layerToTile:
+            if layerToTileSlider.state:
                 if event.button == 4 and layer < 1:
                     layer += 1
 
                 if event.button == 5 and layer > -1:
                     layer -= 1
 
-            elif not layerToTile:
+            elif not layerToTileSlider.state:
                 if event.button == 4  and type[1] < len(types[type[0]]) - 1:
                     type[1] += 1
 
@@ -393,7 +437,10 @@ while running:
                 selected_tile, current_tile = select_tile(current_tile)
 
             if event.button == 3:
-                current_tile = new_tile(current_tile, tiles)
+                if onGridToOffGridSlider.state:
+                    current_tile = new_tile(current_tile, tiles)
+                else:
+                    new_offgrid_tile(tiles)
 
         if event.type == pygame.MOUSEBUTTONUP:
             clicking = False

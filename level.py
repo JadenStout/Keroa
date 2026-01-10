@@ -1,4 +1,4 @@
-import pygame, utils
+import pygame, utils, random
 
 class Tile:
     def __init__(self, x, y, w, h, layer, type, typeIdentifier):
@@ -64,40 +64,85 @@ class TempNPC(Tile):
                     (screenWidth / 2) - (textRect.width / 2),
                     (screenHeight - 30) - (textRect.height * 1.5)))
 
-
 class NPC(Tile):
-    def __init__(self, x, y, w, h, layer, type):
-        super.__init__(x, y, w, h, layer, type, 1)
+    def __init__(self, x, y, w, h, layer, type, animationsInfo):
+        super().__init__(x, y, w, h, layer, type, 1)
 
         NPCSpriteSheet = pygame.image.load(utils.resource_path(f'assets/1/{type}.png')).convert_alpha()
 
-        self.animationsInfo = {
-            "idle":     [[64, 64], 5, 0.12],
-        }
+        self.animationsInfo = animationsInfo
 
         self.animations = utils.get_sprites(NPCSpriteSheet, self.animationsInfo)
         self.currentAnimation = "idle"
-        self.frame_index = 0
+        self.frameIndex = 0
         self.facingRight = False
 
+        self.gui_size = 2
+        self.font = pygame.font.Font(None, 16 * self.gui_size)
+        self.text = {
+            1: self.font.render("Hello", False, (255,255,255))
+        }
+        self.textCounter = 0
+        self.collideable = False
+
+    def display_text(self, surface, screenWidth, screenHeight):
+        for index, text in self.text.items():
+            if index == self.textCounter:
+                textRect = text.get_rect()
+                backdropWidth = (screenWidth / 2) + (screenWidth / 3)
+                backdrop = pygame.Surface((backdropWidth, (textRect.height * 2)), pygame.SRCALPHA)
+                backdrop.fill((0,0,0,100))
+                
+                surface.blit(backdrop, (
+                    (screenWidth / 2) - (backdropWidth / 2),
+                    (screenHeight - 30) - (textRect.height * 2)
+                ))
+
+                surface.blit(text, (
+                    (screenWidth / 2) - (textRect.width / 2),
+                    (screenHeight - 30) - (textRect.height * 1.5)))
+
     def update(self, surf, camera):
-        info = self.animations_info[self.current_animation]
+        info = self.animationsInfo[self.currentAnimation]
         frameSpeed = info[2]
         frameCount = info[1]
 
         self.frameIndex += frameSpeed
         if self.frameIndex >= frameCount:
             self.frameIndex = 0
+        
+        self.draw(surf, camera)
 
     def draw(self, surf, camera):
-        frameList = self.animations[self.current_animation]
+        frameList = self.animations[self.currentAnimation]
         frame = frameList[int(self.frameIndex)]
 
         frame_draw = frame if not self.facingRight else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
-def load_level(filename="maps/map.txt"):
+class ElderToad(NPC):
+    def __init__(self, x, y, w, h, layer, type, animationsInfo):
+        super().__init__(x, y, w, h, layer, type, animationsInfo)
+    
+    def update(self, surf, camera):
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            if self.currentAnimation == 'blink':
+                self.currentAnimation = 'idle'
+            self.frameIndex = 0
+
+        if random.randint(0, 500) == 17 and self.currentAnimation != "blink":
+            self.currentAnimation = "blink"
+            print('randomly chosen')
+        
+        self.draw(surf, camera)
+
+def load_level(extraTypeInfo, filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],
         'layer_0': [],
@@ -119,8 +164,8 @@ def load_level(filename="maps/map.txt"):
 
             if current_layer is not None:
                 x, y, w, h, layer, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
-                if typeIdentifier == 1 and type == 1:
-                    tiles[current_layer].append(TempNPC(x, y, w, h, layer, type))
+                if (typeIdentifier == 1 and type == 1):
+                    tiles[current_layer].append(ElderToad(x, y, w, h, layer, type, extraTypeInfo[typeIdentifier][type]))
                 else:
                     tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
 
