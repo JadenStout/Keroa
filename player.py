@@ -2,7 +2,7 @@ import pygame
 import utils
 
 class Player:
-    def __init__(self, pos, size, sprite_sheet):
+    def __init__(self, pos, size, sprite_sheet, health_sheet):
         self.x, self.y = pos
         self.width, self.height = size
 
@@ -24,8 +24,13 @@ class Player:
             "running":  [[64, 64], 10, 0.12],
             "jumping":  [[64, 64], 4, 0.17]
         }
+        self.health_info = {
+            "alive": [[32,39], 1, 0.12],
+            "dead": [[32,39], 1, 0.12],
+        }
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
+        self.hearts = utils.get_sprites(health_sheet, self.health_info)
         self.current_animation = "idle"
         self.frame_index = 0
 
@@ -82,6 +87,17 @@ class Player:
             self.mouseWasPressed = False
 
         return False
+
+    def draw_health(self, surf):
+        start_x = 200
+        start_y = 20
+        spacing = 48
+
+        max_health = 5
+
+        for i in range(max_health):
+            heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
+            surf.blit(heart_image, (start_x - i * spacing, start_y))
 
     def update(self, dt, keys, tiles, controller):
         if self.debug:
@@ -269,3 +285,5 @@ class Player:
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
         if self.attackRect:
             pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
+
+        self.draw_health(surf)

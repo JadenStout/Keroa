@@ -41,9 +41,10 @@ scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
 
 playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
+healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
 sliderSpriteSheet = pygame.image.load('assets/Slider.png').convert_alpha()
 
-player = Player((200, 200), (64, 64), playerSpriteSheet)
+player = Player((200, 200), (64, 64), playerSpriteSheet, healthSheet)
 debugSlider = utils.Slider(20, 50, sliderSpriteSheet)
 focusLayerSlider = utils.Slider(20, 106, sliderSpriteSheet)
 onGridToOffGridSlider = utils.Slider(20, 162, sliderSpriteSheet)
@@ -117,6 +118,7 @@ def get_game_mouse_pos():
 def draw_tile_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
+        tile.display_text(gameSurface, screenWidth, screenHeight)
     else:
         pygame.draw.rect( 
             gameSurface,
@@ -192,7 +194,6 @@ def render_graphics(mx, my):
                         if (tile.type == 1 and tile.typeIdentifier == 1):
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tile.textCounter += 1
-                            tile.display_text(gameSurface, screenWidth, screenHeight)
                         if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground:
                             if player.attackRect and player.attackRect.colliderect(tile.rect):
                                 tiles['layer_0'][num-1].open()
@@ -355,7 +356,6 @@ def load_current_map(current_map_index, camera, player, tiles):
     tiles = level.load_level(extraTypeInfo, os.path.join(mapFolder, map_name))
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
-            print('playerSpawn')
             player.x, player.y = tile.rect.x, tile.rect.y
 
     camera = [0, 0]

@@ -77,30 +77,39 @@ class NPC(Tile):
         self.frameIndex = 0
         self.facingRight = False
 
-        self.gui_size = 2
+        self.gui_size = 3
         self.font = pygame.font.Font(None, 16 * self.gui_size)
         self.text = {
             1: self.font.render("Hello", False, (255,255,255))
         }
         self.textCounter = 0
         self.collideable = False
+        self.pfp = None
 
     def display_text(self, surface, screenWidth, screenHeight):
         for index, text in self.text.items():
             if index == self.textCounter:
                 textRect = text.get_rect()
-                backdropWidth = (screenWidth / 2) + (screenWidth / 3)
-                backdrop = pygame.Surface((backdropWidth, (textRect.height * 2)), pygame.SRCALPHA)
+                backdropWidth = textRect.w + 35
+                padding = 48*self.gui_size
+                backdrop = pygame.Surface((backdropWidth, (textRect.height * 3)), pygame.SRCALPHA)
                 backdrop.fill((0,0,0,100))
-                
+                self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
+
                 surface.blit(backdrop, (
                     (screenWidth / 2) - (backdropWidth / 2),
-                    (screenHeight - 30) - (textRect.height * 2)
+                    (screenHeight - 30) - (textRect.height * 3) - padding
                 ))
 
                 surface.blit(text, (
                     (screenWidth / 2) - (textRect.width / 2),
-                    (screenHeight - 30) - (textRect.height * 1.5)))
+                    (screenHeight - 30) - (textRect.height * 2) - padding
+                ))
+
+                surface.blit(self.scaledpfp, (
+                    (screenWidth / 2) - (backdropWidth / 2) - (58*self.gui_size),
+                    (screenHeight - 30) - (textRect.height * 3)/2 - (32*self.gui_size) - padding
+                ))
 
     def update(self, surf, camera):
         info = self.animationsInfo[self.currentAnimation]
@@ -124,6 +133,13 @@ class NPC(Tile):
 class ElderToad(NPC):
     def __init__(self, x, y, w, h, layer, type, animationsInfo):
         super().__init__(x, y, w, h, layer, type, animationsInfo)
+        self.pfp = pygame.image.load(utils.resource_path("assets/1/1Pfp.png")).convert_alpha()
+        self.text = {
+            1: self.font.render("Hello Young Ronoko.", False, (255,255,255)),
+            2: self.font.render("Listen... evil now rules this forest.", False, (255,255,255)),
+            3: self.font.render("This village is ridden with it.", False, (255,255,255)),
+            4: self.font.render("Please, young Ronoko, end its reign.", False, (255,255,255))
+        }
     
     def update(self, surf, camera):
         info = self.animationsInfo[self.currentAnimation]
