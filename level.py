@@ -85,6 +85,7 @@ class NPC(Tile):
         self.textCounter = 0
         self.collideable = False
         self.pfp = None
+        self.facingRight = True
 
     def display_text(self, surface, screenWidth, screenHeight):
         for index, text in self.text.items():
@@ -135,10 +136,10 @@ class ElderToad(NPC):
         super().__init__(x, y, w, h, layer, type, animationsInfo)
         self.pfp = pygame.image.load(utils.resource_path("assets/1/1Pfp.png")).convert_alpha()
         self.text = {
-            1: self.font.render("Hello Young Ronoko.", False, (255,255,255)),
-            2: self.font.render("Listen... evil now rules this forest.", False, (255,255,255)),
-            3: self.font.render("This village is ridden with it.", False, (255,255,255)),
-            4: self.font.render("Please, young Ronoko, end its reign.", False, (255,255,255))
+            1: self.font.render("Hello Ronoko.", False, (255,255,255)),
+            2: self.font.render("This forest decays and withers", False, (255,255,255)),
+            3: self.font.render("The village is next..", False, (255,255,255)),
+            4: self.font.render("NOW DEPART!", False, (255,255,255))
         }
     
     def update(self, surf, camera):
@@ -154,7 +155,6 @@ class ElderToad(NPC):
 
         if random.randint(0, 500) == 17 and self.currentAnimation != "blink":
             self.currentAnimation = "blink"
-            print('randomly chosen')
         
         self.draw(surf, camera)
 

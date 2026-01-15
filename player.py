@@ -17,7 +17,7 @@ class Player:
         self.facing_right = True
         self.layer = 0
 
-        self.health = 5
+        self.health = 3
 
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
@@ -89,15 +89,16 @@ class Player:
         return False
 
     def draw_health(self, surf):
-        start_x = 200
+        start_x = 200*2
         start_y = 20
-        spacing = 48
+        spacing = 48*2
 
         max_health = 5
 
         for i in range(max_health):
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
-            surf.blit(heart_image, (start_x - i * spacing, start_y))
+            scaled_heart_image = pygame.transform.scale(heart_image, (32*2, 39*2))
+            surf.blit(scaled_heart_image, (start_x - i * spacing, start_y))
 
     def update(self, dt, keys, tiles, controller):
         if self.debug:
@@ -191,6 +192,7 @@ class Player:
                 self.upAttack = None
 
             if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax:
+                controller.rumble(10, 20, 100)
                 self.attackCooldown = 0
                 if self.upAttack != None:
                     if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
@@ -216,7 +218,7 @@ class Player:
 
                 if tiles['layer_0'][self.ground_tile].timer <= 0:
                     self.on_ground = False
-                    self.ground_tile = None
+                    self.ground_tile = None      
 
     def move(self, dt, tiles):
         self.x += self.velocity.x * dt
