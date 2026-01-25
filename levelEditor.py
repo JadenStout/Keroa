@@ -70,9 +70,12 @@ running = True
 layer = 0
 layerToTile = False
 layer_speeds = {
-    -1: 0.75,
+    -2: 0.75,
+    -1: 1.0,
     0: 1.0,
-    1: 1.15
+    1: 1.0,
+    2: 1.15,
+    3: 1.35,
 }
 
 types = {
@@ -151,6 +154,8 @@ def render_selections():
         )
 
     if len(current_tile) == 0:
+        if layer not in layer_speeds: # ---------------------------------------------------------------------- Changed this to account for layers
+            layer_speeds[layer] = 1
         x = ((mx + camera[0] * layer_speeds[layer]) // 64) * 64
         y = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
 
@@ -178,48 +183,63 @@ def render_selections():
             5
         )
 
+def handle_specific_tiles(layer_name, num, tile, speed):
+    if layer_name == 'layer_0': # -- collision tiles --
+        if (tile.type == 5 and tile.typeIdentifier == 0):
+            tile.update()
+        if (tile.type == 1 and tile.typeIdentifier == 1):
+            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                tile.textCounter += 1
+        if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground:
+            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                tiles['layer_0'][num-1].open()
+        if (tile.type == 8 and tile.typeIdentifier == 0):
+            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                tile.hit()
+
+    if (tile.type == 8 and tile.typeIdentifier == 0) and (tile.damaged or tile.health <= 0):
+        pygame.draw.rect( 
+            gameSurface,
+            (255,255,255),
+            (
+                tile.rect.x - camera[0] * speed,
+                tile.rect.y - camera[1] * speed,
+                tile.rect.w,
+                tile.rect.h
+            )
+        )
+        tile.damaged = False
+    else:
+        draw_tile_rect(tile, speed)
+
+def handle_tile_graphics():
+    # --- sandwhich the player between the tiles --
+    for layer_name, tiles_list in tiles.items():
+        layer_num = int(layer_name.split('_')[1])
+        if layer_num < 1:
+            layer_index = int(layer_name.split('_')[1])
+            speed = layer_speeds[layer_index]
+            for num, tile in enumerate(tiles_list):
+                handle_specific_tiles(layer_name, num, tile, speed)
+    
+    # -- draws the player
+    player.draw(gameSurface, camera)
+
+    # -- draw tiles > 1 --
+    for layer_name, tiles_list in tiles.items():
+        layer_num = int(layer_name.split('_')[1])
+        if layer_num >= 1:
+            layer_index = int(layer_name.split('_')[1])
+            speed = layer_speeds[layer_index]
+            for num, tile in enumerate(tiles_list):
+                handle_specific_tiles(layer_name, num, tile, speed)
+                    
 # holds tile updates as well as their graphics
 def render_graphics(mx, my):
     gameSurface.fill((30, 30, 30))
 
     if focusLayerSlider.state:
-        for layer_name, tiles_list in tiles.items():
-            if layer_name != 'layer_1':
-                layer_index = int(layer_name.split('_')[1])
-                speed = layer_speeds[layer_index]
-                for num, tile in enumerate(tiles_list):
-                    if layer_name == 'layer_0':
-                        if (tile.type == 5 and tile.typeIdentifier == 0):
-                            tile.update()
-                        if (tile.type == 1 and tile.typeIdentifier == 1):
-                            if player.attackRect and player.attackRect.colliderect(tile.rect):
-                                tile.textCounter += 1
-                        if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground:
-                            if player.attackRect and player.attackRect.colliderect(tile.rect):
-                                tiles['layer_0'][num-1].open()
-                        if (tile.type == 8 and tile.typeIdentifier == 0):
-                            if player.attackRect and player.attackRect.colliderect(tile.rect):
-                                tile.hit()
-
-                    if (tile.type == 8 and tile.typeIdentifier == 0) and (tile.damaged or tile.health <= 0):
-                        pygame.draw.rect( 
-                            gameSurface,
-                            (255,255,255),
-                            (
-                                tile.rect.x - camera[0] * speed,
-                                tile.rect.y - camera[1] * speed,
-                                tile.rect.w,
-                                tile.rect.h
-                            )
-                        )
-                        tile.damaged = False
-                    else:
-                        draw_tile_rect(tile, speed)
-                    
-        player.draw(gameSurface, camera)
-
-        for tile in tiles['layer_1']:
-            draw_tile_rect(tile, 1.15)
+        handle_tile_graphics()
         
     elif not focusLayerSlider.state:
         speed = layer_speeds[layer]
@@ -301,6 +321,8 @@ def new_tile(current_tile, tiles):
 
         # added for the case where there is an NPC tile
         if type[0] == 1:
+            if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                tiles[f'layer_{layer}'] = []
             if type[1] == 1:
                 tiles[f'layer_{layer}'].append(
                     level.TempNPC(left, top, w, h, layer, type[1])
@@ -310,6 +332,8 @@ def new_tile(current_tile, tiles):
                         level.Tile(left, top, w, h, layer, type[1], type[0])
                     )
         else: # if its not an NPC tile just move on with life
+            if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                tiles[f'layer_{layer}'] = []
             tiles[f'layer_{layer}'].append(
                 level.Tile(left, top, w, h, layer, type[1], type[0])
             )
@@ -420,10 +444,10 @@ while running:
             slider_collision(mx, my)
 
             if layerToTileSlider.state:
-                if event.button == 4 and layer < 1:
+                if event.button == 4: # ---------------------------------------------------------------------- Changed this to account for layers
                     layer += 1
 
-                if event.button == 5 and layer > -1:
+                if event.button == 5: # ---------------------------------------------------------------------- Changed this to account for layers
                     layer -= 1
 
             elif not layerToTileSlider.state:

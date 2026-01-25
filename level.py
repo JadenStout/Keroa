@@ -179,6 +179,8 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
                 continue
 
             if current_layer is not None:
+                if current_layer not in tiles:
+                    tiles[current_layer] = []
                 x, y, w, h, layer, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
                 if (typeIdentifier == 1 and type == 1):
                     tiles[current_layer].append(ElderToad(x, y, w, h, layer, type, extraTypeInfo[typeIdentifier][type]))
