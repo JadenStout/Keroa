@@ -81,8 +81,12 @@ layer_speeds = {
 image_type = False
 image_types = {
     0: [6],
-    1: [1]
+    1: [0, 1]
 }
+
+for num in range(9, 31):
+    image_types[0].append(num)
+
 extraTypeInfo = {
     0: {
         6: {
@@ -90,26 +94,55 @@ extraTypeInfo = {
         }
     },
     1: {
+        0: {
+            "idle": [[128, 128], 1, 0.12],
+        },
         1: {
             "idle": [[97, 92], 1, 0.12],
             "blink": [[97, 92], 4, 0.12]
         }
     }
 }
+
+for num in range(9, 31):
+    extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+
 types = {
     0: { # - Blocks -
-        0: (40, 40, 40),
+        0: (15, 19, 19),
         1: (50, 50, 50),
         2: (60, 60, 60),
         3: (150, 20, 20),
         4: (20, 20, 150),
         5: (78, 185, 101), 
-        6: [pygame.image.load(utils.resource_path('assets/door.png')).convert_alpha()],
+        6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha()],
         7: (193, 105, 64),
-        8: (34, 32, 52) 
+        8: (34, 32, 52),
+        9: [pygame.image.load(utils.resource_path('assets/0/9.png')).convert_alpha()],
+        10: [pygame.image.load(utils.resource_path('assets/0/10.png')).convert_alpha()],
+        11: [pygame.image.load(utils.resource_path('assets/0/11.png')).convert_alpha()],
+        12: [pygame.image.load(utils.resource_path('assets/0/12.png')).convert_alpha()],
+        13: [pygame.image.load(utils.resource_path('assets/0/13.png')).convert_alpha()],
+        14: [pygame.image.load(utils.resource_path('assets/0/14.png')).convert_alpha()],
+        15: [pygame.image.load(utils.resource_path('assets/0/15.png')).convert_alpha()],
+        16: [pygame.image.load(utils.resource_path('assets/0/16.png')).convert_alpha()],
+        17: [pygame.image.load(utils.resource_path('assets/0/17.png')).convert_alpha()],
+        18: [pygame.image.load(utils.resource_path('assets/0/18.png')).convert_alpha()],
+        19: [pygame.image.load(utils.resource_path('assets/0/19.png')).convert_alpha()],
+        20: [pygame.image.load(utils.resource_path('assets/0/20.png')).convert_alpha()],
+        21: [pygame.image.load(utils.resource_path('assets/0/21.png')).convert_alpha()],
+        22: [pygame.image.load(utils.resource_path('assets/0/22.png')).convert_alpha()],
+        23: [pygame.image.load(utils.resource_path('assets/0/23.png')).convert_alpha()],
+        24: [pygame.image.load(utils.resource_path('assets/0/24.png')).convert_alpha()],
+        25: [pygame.image.load(utils.resource_path('assets/0/25.png')).convert_alpha()],
+        26: [pygame.image.load(utils.resource_path('assets/0/26.png')).convert_alpha()],
+        27: [pygame.image.load(utils.resource_path('assets/0/27.png')).convert_alpha()],
+        28: [pygame.image.load(utils.resource_path('assets/0/28.png')).convert_alpha()],
+        29: [pygame.image.load(utils.resource_path('assets/0/29.png')).convert_alpha()],
+        30: [pygame.image.load(utils.resource_path('assets/0/30.png')).convert_alpha()],
     },
     1: { # - Entities -
-        0: (20, 20, 150),
+        0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
         # gets the first image from the entities animation
         1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), extraTypeInfo[1][1])["idle"][0]]
     }

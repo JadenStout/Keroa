@@ -138,6 +138,12 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
         'layer_0': [],
         'layer_1': []
     }
+    image_types = {
+        0: [6],
+        1: [0, 1]
+    }
+    for num in range(9, 31):
+        image_types[0].append(num)
 
     current_layer = None
 
@@ -156,10 +162,18 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
                 if current_layer not in tiles:
                     tiles[current_layer] = []
                 x, y, w, h, layer, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
+                
                 if (typeIdentifier == 1 and type == 1):
-                    tiles[current_layer].append(ElderToad(x, y, w, h, layer, type, extraTypeInfo[typeIdentifier][type]))
+                    tile = ElderToad(x, y, w, h, layer, type, extraTypeInfo[typeIdentifier][type])
+                    tile.image_type = True
+                    tiles[current_layer].append(tile)
                 else:
-                    tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
+                    if type in image_types[typeIdentifier]:
+                        tile = Tile(x, y, w, h, layer, type, typeIdentifier)
+                        tile.image_type = True
+                        tiles[current_layer].append(tile)
+                    else:
+                        tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
 
     return tiles
 
