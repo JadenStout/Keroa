@@ -78,6 +78,24 @@ layer_speeds = {
     3: 1.35,
 }
 
+image_type = False
+image_types = {
+    0: [6],
+    1: [1]
+}
+extraTypeInfo = {
+    0: {
+        6: {
+            "idle": [[64, 128], 1, 0.12]
+        }
+    },
+    1: {
+        1: {
+            "idle": [[97, 92], 1, 0.12],
+            "blink": [[97, 92], 4, 0.12]
+        }
+    }
+}
 types = {
     0: { # - Blocks -
         0: (40, 40, 40),
@@ -86,22 +104,14 @@ types = {
         3: (150, 20, 20),
         4: (20, 20, 150),
         5: (78, 185, 101), 
-        6: (255, 250, 143),
+        6: [pygame.image.load(utils.resource_path('assets/door.png')).convert_alpha()],
         7: (193, 105, 64),
         8: (34, 32, 52) 
     },
     1: { # - Entities -
         0: (20, 20, 150),
-        1: (106, 190, 48)
-    }
-}
-
-extraTypeInfo = {
-    1: {
-        1: {
-            "idle": [[97, 92], 1, 0.12],
-            "blink": [[97, 92], 4, 0.12]
-        }
+        # gets the first image from the entities animation
+        1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), extraTypeInfo[1][1])["idle"][0]]
     }
 }
 
@@ -119,20 +129,25 @@ def get_game_mouse_pos():
     return mx / scaleX, my / scaleY
 
 def draw_tile_rect(tile, speed):
+    pygame.draw.rect( 
+        gameSurface,
+        types[tile.typeIdentifier][tile.type],
+        (
+            tile.rect.x - camera[0] * speed,
+            tile.rect.y - camera[1] * speed,
+            tile.rect.w,
+            tile.rect.h
+        )
+    )
+
+def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
         tile.display_text(gameSurface, screenWidth, screenHeight)
     else:
-        pygame.draw.rect( 
-            gameSurface,
-            types[tile.typeIdentifier][tile.type],
-            (
-                tile.rect.x - camera[0] * speed,
-                tile.rect.y - camera[1] * speed,
-                tile.rect.w,
-                tile.rect.h
-            )
-        )
+        gameSurface.blit(types[tile.typeIdentifier][tile.type][0],
+            (tile.rect.x - camera[0] * speed,
+            tile.rect.y - camera[1] * speed))
 
 def render_selections():
     if len(current_tile) == 1:
@@ -143,7 +158,7 @@ def render_selections():
         left, top = min(x1, x2), min(y1, y2)
         w = abs(x2 - x1) + 64
         h = abs(y2 - y1) + 64
-
+        
         pygame.draw.rect(
             gameSurface,
             (255, 255, 255),
@@ -156,17 +171,24 @@ def render_selections():
     if len(current_tile) == 0:
         if layer not in layer_speeds: # ---------------------------------------------------------------------- Changed this to account for layers
             layer_speeds[layer] = 1
-        x = ((mx + camera[0] * layer_speeds[layer]) // 64) * 64
-        y = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
 
-        pygame.draw.rect(
-            gameSurface,
-            (100, 100, 100),
-            (x - camera[0] * layer_speeds[layer],
-             y - camera[1] * layer_speeds[layer],
-             64, 64),
-            2
-        )
+        if onGridToOffGridSlider.state:
+            left = (((mx + camera[0] * layer_speeds[layer]) // 64) * 64)
+            top = (((my + camera[1] * layer_speeds[layer]) // 64) * 64)
+            if type[1] in image_types[type[0]]:
+                gameSurface.blit(types[type[0]][type[1]][0], (left - camera[0] * layer_speeds[layer], top  - camera[1] * layer_speeds[layer]))
+            else:
+                pygame.draw.rect(
+                    gameSurface,
+                    types[type[0]][type[1]],
+                    (
+                        left - camera[0] * layer_speeds[layer],
+                        top  - camera[1] * layer_speeds[layer],
+                        64, 64
+                    )
+                )
+        else:
+            gameSurface.blit(types[type[0]][type[1]][0], ((mx + camera[0] * layer_speeds[layer] - camera[0]), (my + camera[1] * layer_speeds[layer]) - camera[1]))
 
     if selected_tile:
         layer_index, tile = selected_tile
@@ -210,6 +232,9 @@ def handle_specific_tiles(layer_name, num, tile, speed):
         )
         tile.damaged = False
     else:
+        if tile.image_type:
+            draw_image_rect(tile, speed)
+            return
         draw_tile_rect(tile, speed)
 
 def handle_tile_graphics():
@@ -249,12 +274,15 @@ def render_graphics(mx, my):
         player.draw(gameSurface, camera)
 
     render_selections()
-
-    pygame.draw.rect(
-        gameSurface,
-        types[type[0]][type[1]],
-        (gameWidth - 128, 10, 64, 64)
-    )
+    
+    if type[1] in image_types[type[0]]:
+        gameSurface.blit(types[type[0]][type[1]][0], (gameWidth - 128, 10, 64, 64))
+    else:
+        pygame.draw.rect(
+            gameSurface,
+            types[type[0]][type[1]],
+            (gameWidth - 128, 10, 64, 64)
+        )
 
     render_text()
 
@@ -306,41 +334,47 @@ def new_tile(current_tile, tiles):
     posx = ((mx + camera[0] * layer_speeds[layer]) // 64) * 64
     posy = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
 
-    if len(current_tile) == 0:
-        current_tile.append([posx, posy])
-    elif len(current_tile) == 1:
-        current_tile.append([posx, posy])
-
-        x1, y1 = current_tile[0]
-        x2, y2 = current_tile[1]
-
-        left = min(x1, x2)
-        top = min(y1, y2)
-        w = abs(x2 - x1) + 64
-        h = abs(y2 - y1) + 64
-
-        # added for the case where there is an NPC tile
-        if type[0] == 1:
-            if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
-                tiles[f'layer_{layer}'] = []
-            if type[1] == 1:
-                tiles[f'layer_{layer}'].append(
-                    level.TempNPC(left, top, w, h, layer, type[1])
-                )
-            if type[1] == 0:
-                tiles[f'layer_{layer}'].append(
-                        level.Tile(left, top, w, h, layer, type[1], type[0])
-                    )
-        else: # if its not an NPC tile just move on with life
-            if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
-                tiles[f'layer_{layer}'] = []
-            tiles[f'layer_{layer}'].append(
-                level.Tile(left, top, w, h, layer, type[1], type[0])
-            )
-
-        current_tile = []
+    if image_type:
+        if type[0] == 1 and type[1] == 1:
+            tile = level.ElderToad(posx, posy, 97, 92, layer, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
+        else:
+            tile = level.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), layer, type[1], type[0])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
     else:
-        current_tile = [[posx, posy]]
+        if len(current_tile) == 0:
+            current_tile.append([posx, posy])
+        elif len(current_tile) == 1:
+            current_tile.append([posx, posy])
+
+            x1, y1 = current_tile[0]
+            x2, y2 = current_tile[1]
+
+            left = min(x1, x2)
+            top = min(y1, y2)
+            w = abs(x2 - x1) + 64
+            h = abs(y2 - y1) + 64
+
+            # added for the case where there is an NPC tile
+            if type[0] == 1:
+                if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                    tiles[f'layer_{layer}'] = []
+                if type[1] == 0:
+                    tiles[f'layer_{layer}'].append(
+                            level.Tile(left, top, w, h, layer, type[1], type[0])
+                        )
+            else: # if its not an NPC tile just move on with life
+                if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                    tiles[f'layer_{layer}'] = []
+                tiles[f'layer_{layer}'].append(
+                    level.Tile(left, top, w, h, layer, type[1], type[0])
+                )
+
+            current_tile = []
+        else:
+            current_tile = [[posx, posy]]
     
     return current_tile
 
@@ -348,21 +382,18 @@ def new_offgrid_tile(tiles):
     posx = mx + camera[0] * layer_speeds[layer]
     posy = my + camera[1] * layer_speeds[layer]
 
-    left = posx
-    top = posy
     w = extraTypeInfo[type[0]][type[1]]['idle'][0][0]
     h = extraTypeInfo[type[0]][type[1]]['idle'][0][1]
 
     # added for the case where there is an NPC tile
-    if type[0] == 1:
-        if type[1] >= 1:
-            tiles[f'layer_{layer}'].append(
-                level.ElderToad(left, top, w, h, layer, type[1], extraTypeInfo[type[0]][type[1]])
-            )
+    if type[0] == 1 and type[1] == 1:
+        tile = level.ElderToad(posx, posy, w, h, layer, type[1], extraTypeInfo[type[0]][type[1]])
+        tile.image_type = True
+        tiles[f'layer_{layer}'].append(tile)
     else: # if its not an NPC tile just move on with life
-        tiles[f'layer_{layer}'].append(
-            level.Tile(left, top, w, h, layer, type[1], type[0])
-        )
+        tile = level.Tile(posx, posy, w, h, layer, type[1], type[0])
+        tile.image_type = True
+        tiles[f'layer_{layer}'].append(tile)
 
 def del_tile(current_tile, selected_tile, tiles):
     if selected_tile:
@@ -408,6 +439,10 @@ while running:
     keys = pygame.key.get_pressed()
     mx, my = get_game_mouse_pos()
 
+    if type[1] in image_types[type[0]]:
+        image_type = True
+    else:
+        image_type = False
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
