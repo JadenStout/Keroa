@@ -271,7 +271,7 @@ def handle_specific_tiles(layer_name, num, tile, speed):
         draw_tile_rect(tile, speed)
 
 def handle_tile_graphics():
-    # --- sandwhich the player between the tiles --
+    # --- sandwich the player between the tiles --
     for layer_name, tiles_list in tiles.items():
         layer_num = int(layer_name.split('_')[1])
         if layer_num < 1:

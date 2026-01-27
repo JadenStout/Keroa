@@ -82,3 +82,56 @@ def resource_path(relative_path):
     except Exception:
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
+
+class light:
+    def __init__(self, pos, radius, partitions=5):
+        self.pos = list(pos)
+        self.radius = radius
+        self.partitions = partitions
+        self.surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
+        self._build_mask()
+
+    def _build_mask(self):
+        self.surface.fill((0, 0, 0, 0))
+
+        # Weight values: center gets most space
+        weights = [1, 2, 3, 4, 5, 6, 7, 8, 9]  # big → small
+        total = sum(weights)
+
+        current_radius = self.radius
+
+        for i, weight in enumerate(weights):
+            # How much of the radius this ring uses
+            ring_thickness = int(self.radius * (weight / total))
+
+            alpha = int(255 * (i / (len(weights) - 1)) * 0.45)
+
+            pygame.draw.circle(
+                self.surface,
+                (255, 255, 255, alpha),
+                (self.radius, self.radius),
+                current_radius
+            )
+
+            current_radius -= ring_thickness
+
+    def draw(self, target_surface):
+        target_surface.blit(
+            self.surface,
+            (self.pos[0] - self.radius, self.pos[1] - self.radius),
+            special_flags=pygame.BLEND_RGBA_SUB
+        )
+
+class darkness:
+    def __init__(self, size, alpha=120):
+        self.surface = pygame.Surface(size, pygame.SRCALPHA)
+        self.alpha = alpha
+
+    def begin(self):
+        self.surface.fill((0, 0, 0, self.alpha))
+
+    def apply(self, light: light):
+        light.draw(self.surface)
+
+    def end(self, screen):
+        screen.blit(self.surface, (0, 0))

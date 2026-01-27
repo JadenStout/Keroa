@@ -88,17 +88,21 @@ class Player:
 
         return False
 
-    def draw_health(self, surf):
+    def draw_health(self):
         start_x = 200*2
         start_y = 20
         spacing = 48*2
 
         max_health = 5
 
+        ui_stacked_items = {}
+
         for i in range(max_health):
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             scaled_heart_image = pygame.transform.scale(heart_image, (32*2, 39*2))
-            surf.blit(scaled_heart_image, (start_x - i * spacing, start_y))
+            ui_stacked_items[i] = [scaled_heart_image, (start_x - i * spacing, start_y)]
+
+        return ui_stacked_items
 
     def update(self, dt, keys, tiles, controller):
         if self.debug:
@@ -288,4 +292,4 @@ class Player:
         if self.attackRect:
             pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
 
-        self.draw_health(surf)
+        return  self.draw_health()

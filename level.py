@@ -51,7 +51,7 @@ class NPC(Tile):
         self.frameIndex = 0
         self.facingRight = False
 
-        self.gui_size = 3
+        self.gui_size = 2
         self.font = pygame.font.Font(None, 16 * self.gui_size)
         self.text = {
             1: self.font.render("Hello", False, (255,255,255))
@@ -62,6 +62,8 @@ class NPC(Tile):
         self.facingRight = True
 
     def display_text(self, surface, screenWidth, screenHeight):
+        ui_stacked_items = {}
+
         for index, text in self.text.items():
             if index == self.textCounter:
                 textRect = text.get_rect()
@@ -71,20 +73,13 @@ class NPC(Tile):
                 backdrop.fill((0,0,0,100))
                 self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
 
-                surface.blit(backdrop, (
-                    (screenWidth / 2) - (backdropWidth / 2),
-                    (screenHeight - 30) - (textRect.height * 3) - padding
-                ))
+                ui_stacked_items[0] = [backdrop, ((screenWidth / 2) - (backdropWidth / 2), (screenHeight - 30) - (textRect.height * 3) - padding)]
 
-                surface.blit(text, (
-                    (screenWidth / 2) - (textRect.width / 2),
-                    (screenHeight - 30) - (textRect.height * 2) - padding
-                ))
+                ui_stacked_items[1] = [text, ((screenWidth / 2) - (textRect.width / 2), (screenHeight - 30) - (textRect.height * 2) - padding)]
 
-                surface.blit(self.scaledpfp, (
-                    (screenWidth / 2) - (backdropWidth / 2) - (58*self.gui_size),
-                    (screenHeight - 30) - (textRect.height * 3)/2 - (32*self.gui_size) - padding
-                ))
+                ui_stacked_items[2] = [self.scaledpfp, ((screenWidth / 2) - (backdropWidth / 2) - (58*self.gui_size), (screenHeight - 30) - (textRect.height * 3)/2 - (32*self.gui_size) - padding)]
+
+        return ui_stacked_items
 
     def update(self, surf, camera):
         info = self.animationsInfo[self.currentAnimation]
