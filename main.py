@@ -22,7 +22,7 @@ gameWidth  = resolutions[currentResolution][0]
 gameHeight = resolutions[currentResolution][1]
 
 window = pygame.display.set_mode((screenWidth, screenHeight), pygame.NOFRAME)
-pygame.display.set_caption("Collision Test")
+pygame.display.set_caption("Keroa: Echoes of the Fen")
 
 gameSurface = pygame.Surface((gameWidth, gameHeight))
 clock = pygame.time.Clock()
@@ -124,7 +124,7 @@ for tile in tiles['layer_0']:
     if tile.type == 0 and tile.typeIdentifier == 1:
         player.x, player.y = tile.rect.x, tile.rect.y
 
-darkness = utils.darkness((gameSurface.width, gameSurface.height), alpha=200)
+darkness = utils.darkness((gameSurface.width, gameSurface.height), alpha=120)
 player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
 
 def get_game_mouse_pos():
