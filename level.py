@@ -1,18 +1,21 @@
 import pygame, utils, random
 
 class Tile:
-    def __init__(self, x, y, w, h, layer, type, typeIdentifier):
+    def __init__(self, x, y, w, h, type, typeIdentifier):
         self.rect = pygame.Rect(x, y, w, h)
-        self.layer = layer
         self.type = type
         self.typeIdentifier = typeIdentifier
+
+        # This is used for timing blocks
         self.timer = 30
         self.cooldown = 0
         self.maxCoolDown = 40
         self.collideable = True
+        self.image_type = False
+
+        # Used for breakable doors or doors in general
         self.toggleState = False
         self.damaged = False
-        self.image_type = False
         
         if self.type == 8 and self.typeIdentifier == 0:
             self.health = 5
@@ -38,9 +41,15 @@ class Tile:
         if self.health <= 0:
             self.collideable = False
 
+class AnimatedTile(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo):
+        super().__init__(x, y, w, h, type, typeIdentifier)
+
+        self.animationsInfo = animationsInfo
+
 class NPC(Tile):
-    def __init__(self, x, y, w, h, layer, type, animationsInfo):
-        super().__init__(x, y, w, h, layer, type, 1)
+    def __init__(self, x, y, w, h, type, animationsInfo):
+        super().__init__(x, y, w, h, type, 1)
 
         NPCSpriteSheet = pygame.image.load(utils.resource_path(f'assets/1/{type}.png')).convert_alpha()
 
@@ -61,7 +70,7 @@ class NPC(Tile):
         self.pfp = None
         self.facingRight = True
 
-    def display_text(self, surface, screenWidth, screenHeight):
+    def display_text(self, screenWidth, screenHeight):
         ui_stacked_items = {}
 
         for index, text in self.text.items():
@@ -101,8 +110,8 @@ class NPC(Tile):
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
 class ElderToad(NPC):
-    def __init__(self, x, y, w, h, layer, type, animationsInfo):
-        super().__init__(x, y, w, h, layer, type, animationsInfo)
+    def __init__(self, x, y, w, h, type, animationsInfo):
+        super().__init__(x, y, w, h, type, animationsInfo)
         self.pfp = pygame.image.load(utils.resource_path("assets/1/1Pfp.png")).convert_alpha()
         self.text = {
             1: self.font.render("Hello Ronoko.", False, (255,255,255)),
@@ -156,19 +165,19 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
             if current_layer is not None:
                 if current_layer not in tiles:
                     tiles[current_layer] = []
-                x, y, w, h, layer, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
+                x, y, w, h, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
                 
                 if (typeIdentifier == 1 and type == 1):
-                    tile = ElderToad(x, y, w, h, layer, type, extraTypeInfo[typeIdentifier][type])
+                    tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type])
                     tile.image_type = True
                     tiles[current_layer].append(tile)
                 else:
                     if type in image_types[typeIdentifier]:
-                        tile = Tile(x, y, w, h, layer, type, typeIdentifier)
+                        tile = Tile(x, y, w, h, type, typeIdentifier)
                         tile.image_type = True
                         tiles[current_layer].append(tile)
                     else:
-                        tiles[current_layer].append(Tile(x, y, w, h, layer, type, typeIdentifier))
+                        tiles[current_layer].append(Tile(x, y, w, h, type, typeIdentifier))
 
     return tiles
 
@@ -177,7 +186,7 @@ def save_map(filename, tiles):
         for layer_name, tile_list in tiles.items():
             f.write(f"{layer_name}\n")
             for tile in tile_list:
-                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.layer},{tile.type}, {tile.typeIdentifier}\n")
+                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.type}, {tile.typeIdentifier}\n")
             f.write("\n")
     print(f"Map saved to {filename}")
 

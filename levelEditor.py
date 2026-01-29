@@ -157,7 +157,7 @@ def draw_tile_rect(tile, speed):
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
-        tile.display_text(gameSurface, screenWidth, screenHeight)
+        tile.display_text( screenWidth, screenHeight)
     else:
         gameSurface.blit(types[tile.typeIdentifier][tile.type][0],
             (tile.rect.x - camera[0] * speed,
@@ -377,13 +377,13 @@ def new_tile(current_tile, tiles):
                     tiles[f'layer_{layer}'] = []
                 if type[1] == 0:
                     tiles[f'layer_{layer}'].append(
-                            level.Tile(left, top, w, h, layer, type[1], type[0])
+                            level.Tile(left, top, w, h, type[1], type[0])
                         )
             else: # if its not an NPC tile just move on with life
                 if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
                     tiles[f'layer_{layer}'] = []
                 tiles[f'layer_{layer}'].append(
-                    level.Tile(left, top, w, h, layer, type[1], type[0])
+                    level.Tile(left, top, w, h, type[1], type[0])
                 )
 
             current_tile = []
@@ -401,11 +401,11 @@ def new_offgrid_tile(tiles):
 
     # added for the case where there is an NPC tile
     if type[0] == 1 and type[1] == 1:
-        tile = level.ElderToad(posx, posy, w, h, layer, type[1], extraTypeInfo[type[0]][type[1]])
+        tile = level.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
         tile.image_type = True
         tiles[f'layer_{layer}'].append(tile)
     else: # if its not an NPC tile just move on with life
-        tile = level.Tile(posx, posy, w, h, layer, type[1], type[0])
+        tile = level.Tile(posx, posy, w, h, type[1], type[0])
         tile.image_type = True
         tiles[f'layer_{layer}'].append(tile)
 

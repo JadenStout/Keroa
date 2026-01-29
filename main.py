@@ -14,7 +14,7 @@ resolutions = {
     "1920x1080": (1920, 1080),
 }
 
-currentResolution = "1080x640"
+currentResolution = "1920x1080"
 
 screenWidth, screenHeight = resolutions[currentResolution]
 
