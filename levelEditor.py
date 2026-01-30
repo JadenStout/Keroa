@@ -397,14 +397,14 @@ def new_tile(current_tile, tiles):
 
             # added for the case where there is an NPC tile
             if type[0] == 1:
-                if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                if f'layer_{layer}' not in tiles:
                     tiles[f'layer_{layer}'] = []
                 if type[1] == 0:
                     tiles[f'layer_{layer}'].append(
                             level.Tile(left, top, w, h, type[1], type[0])
                         )
             else: # if its not an NPC tile just move on with life
-                if f'layer_{layer}' not in tiles: # -------------------------------------------------------------- Changed this to account for layers
+                if f'layer_{layer}' not in tiles:
                     tiles[f'layer_{layer}'] = []
                 tiles[f'layer_{layer}'].append(
                     level.Tile(left, top, w, h, type[1], type[0])

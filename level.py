@@ -183,11 +183,22 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
 
 def save_map(filename, tiles):
     with open(filename, "w") as f:
-        for layer_name, tile_list in tiles.items():
-            f.write(f"{layer_name}\n")
+        for layer in sorted(tiles.keys()):
+            tile_list = tiles[layer]
+
+            f.write(f"{layer}\n")
             for tile in tile_list:
-                f.write(f"{tile.rect.x},{tile.rect.y},{tile.rect.w},{tile.rect.h},{tile.type}, {tile.typeIdentifier}\n")
+                f.write(
+                    f"{tile.rect.x},"
+                    f"{tile.rect.y},"
+                    f"{tile.rect.w},"
+                    f"{tile.rect.h},"
+                    f"{tile.layer},"
+                    f"{tile.type},"
+                    f"{tile.typeIdentifier}\n"
+                )
             f.write("\n")
+
     print(f"Map saved to {filename}")
 
 class State:
