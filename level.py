@@ -46,6 +46,19 @@ class AnimatedTile(Tile):
         super().__init__(x, y, w, h, type, typeIdentifier)
 
         self.animationsInfo = animationsInfo
+        self.currentAnimation = "idle"
+        self.animations = pygame.image.load(utils.resource_path(f'assets/0/{type}')).convert_alpha()
+        self.frameIndex = 0
+        self.facingRight = False
+    
+    def update(self):
+        info = self.animationsInfo[self.currentAnimation].copy()
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
 
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo):
@@ -58,7 +71,6 @@ class NPC(Tile):
         self.animations = utils.get_sprites(NPCSpriteSheet, self.animationsInfo)
         self.currentAnimation = "idle"
         self.frameIndex = 0
-        self.facingRight = False
 
         self.gui_size = 2
         self.font = pygame.font.Font(None, 16 * self.gui_size)
@@ -91,7 +103,7 @@ class NPC(Tile):
         return ui_stacked_items
 
     def update(self, surf, camera):
-        info = self.animationsInfo[self.currentAnimation]
+        info = self.animationsInfo[self.currentAnimation].copy()
         frameSpeed = info[2]
         frameCount = info[1]
 
