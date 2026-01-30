@@ -374,11 +374,11 @@ def new_tile(current_tile, tiles):
 
     if image_type:
         if type[0] == 1 and type[1] == 1:
-            tile = level.ElderToad(posx, posy, 97, 92, layer, type[1], extraTypeInfo[type[0]][type[1]])
+            tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:
-            tile = level.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), layer, type[1], type[0])
+            tile = level.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
     else:
@@ -424,6 +424,8 @@ def new_off_grid_tile(tiles):
     w = extraTypeInfo[type[0]][type[1]]['idle'][0][0]
     h = extraTypeInfo[type[0]][type[1]]['idle'][0][1]
 
+    if f'layer_{layer}' not in tiles:
+        tiles[f'layer_{layer}'] = []
     # added for the case where there is an NPC tile
     if type[0] == 1 and type[1] == 1:
         tile = level.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])

@@ -136,6 +136,26 @@ class ElderToad(NPC):
         
         self.draw(surf, camera)
 
+class State:
+    def __init__(self, stateName):
+        self.tiles = load_level(f"maps/{stateName}.txt")
+        self.player = False
+
+class StateManager:
+    def __init__(self):
+        self.states = {}
+        self.currentState = None
+
+    def add_state(self, stateName, state):
+        self.states[stateName] = state
+    
+    def load_state(self, stateName):
+        state = State(stateName)
+        self.add_state(stateName, state)
+    
+    def set_state(self, stateName):
+        self.currentState = stateName
+
 def load_level(extraTypeInfo, filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],
@@ -193,30 +213,9 @@ def save_map(filename, tiles):
                     f"{tile.rect.y},"
                     f"{tile.rect.w},"
                     f"{tile.rect.h},"
-                    f"{tile.layer},"
                     f"{tile.type},"
                     f"{tile.typeIdentifier}\n"
                 )
             f.write("\n")
 
     print(f"Map saved to {filename}")
-
-class State:
-    def __init__(self, stateName):
-        self.tiles = load_level(f"maps/{stateName}.txt")
-        self.player = False
-
-class StateManager:
-    def __init__(self):
-        self.states = {}
-        self.currentState = None
-
-    def add_state(self, stateName, state):
-        self.states[stateName] = state
-    
-    def load_state(self, stateName):
-        state = State(stateName)
-        self.add_state(stateName, state)
-    
-    def set_state(self, stateName):
-        self.currentState = stateName
