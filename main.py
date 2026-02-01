@@ -40,12 +40,9 @@ camera = [0, 0]
 running = True
 
 image_types = {
-    0: [6],
+    0: [6, 7],
     1: [0, 1]
 }
-
-for num in range(9, 31):
-    image_types[0].append(num)
 
 extraTypeInfo = {
     0: {
@@ -64,8 +61,27 @@ extraTypeInfo = {
     }
 }
 
-for num in range(9, 31):
-    extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+extraTypeInfo = {
+    0: {
+        6: {
+            "idle": [[64, 128], 1, 0.12]
+        },
+        7: {
+            "idle": [[64, 64], 1, 0.12],
+            "closing": [[64, 64], 10, 0.2],
+            "closed": [[64, 64], 1, 0.12]
+        }
+    },
+    1: {
+        0: {
+            "idle": [[128, 128], 1, 0.12],
+        },
+        1: {
+            "idle": [[97, 92], 1, 0.12],
+            "blink": [[97, 92], 4, 0.12]
+        }
+    }
+}
 
 types = {
     0: { # - Blocks -
@@ -74,9 +90,9 @@ types = {
         2: (60, 60, 60),
         3: (150, 20, 20),
         4: (20, 20, 150),
-        5: (78, 185, 101), 
+        5: (78, 185, 101),
         6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha()],
-        7: (193, 105, 64),
+        7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
     },
     1: { # - Entities -
@@ -88,6 +104,8 @@ types = {
 
 for num in range(9, 31):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
+    extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+    image_types[0].append(num)
 
 layer_speeds = {
     -2: 0.75,
@@ -112,23 +130,15 @@ def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
     return mx / scaleX, my / scaleY
 
-def tile_visible(tile, camera, speed, screen_w, screen_h):
-    # Transform tile rect to screen coordinates
-    screen_rect = pygame.Rect(
-        tile.rect.x - camera[0] * speed,
-        tile.rect.y - camera[1] * speed,
-        tile.rect.w,
-        tile.rect.h
-    )
-    # Screen rectangle
-    screen_rect_area = pygame.Rect(0, 0, screen_w, screen_h)
-    # Return True if any part overlaps
-    return screen_rect.colliderect(screen_rect_area)
-
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
         tile.display_text(gameSurface, screenWidth, screenHeight)
+    elif (tile.type == 7 and tile.typeIdentifier == 0):
+        tile.update()
+        gameSurface.blit(tile.frame,
+            (tile.rect.x - camera[0] * speed,
+            tile.rect.y - camera[1] * speed))
     else:
         gameSurface.blit(types[tile.typeIdentifier][tile.type][0],
             (tile.rect.x - camera[0] * speed,
@@ -146,22 +156,24 @@ def draw_tile_rect(tile, speed):
         )
     )
 
-def handle_specific_tiles(layer_name, num, tile, speed, ui_stack):
+def handle_specific_tiles(layer_name, num, tile, ui_stack):
     if layer_name == 'layer_0':
-        if tile.type == 5 and tile.typeIdentifier == 0:
+        if tile.type == 5 and tile.typeIdentifier == 0: # ------------------------------------------------- Timed Tile ----
             tile.update()
-        if tile.type == 1 and tile.typeIdentifier == 1:
+        if tile.type == 1 and tile.typeIdentifier == 1: # ------------------------------------------------- Elder Toad ----
             if player.attackRect and player.attackRect.colliderect(tile.rect):
                 tile.textCounter += 1
             ui_stack[0] = tile.display_text(gameSurface, screenWidth, screenHeight)
-        if tile.type == 7 and tile.typeIdentifier == 0 and player.on_ground:
-            if player.attackRect and player.attackRect.colliderect(tile.rect):
+        if tile.type == 7 and tile.typeIdentifier == 0 and player.on_ground: # --------------------------------- Lever ----
+            if player.attackRect and player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed":
+                tile.hit()
                 tiles['layer_0'][num-1].open()
-        if tile.type == 8 and tile.typeIdentifier == 0:
+        if tile.type == 8 and tile.typeIdentifier == 0: # --------------------------------------------- Breakable Door ----
             if player.attackRect and player.attackRect.colliderect(tile.rect):
                 tile.hit()
 
-    if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0):
+def handle_specific_tile_grahics(tile, speed):
+    if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit ----
         pygame.draw.rect(
             gameSurface,
             (255, 255, 255),
@@ -187,7 +199,10 @@ def render_tiles():
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
             for num, tile in enumerate(tiles_list):
-                handle_specific_tiles(layer_name, num, tile, speed, ui_stack)
+                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
+                    continue
+                handle_specific_tiles(layer_name, num, tile, ui_stack)
+                handle_specific_tile_grahics(tile, speed)
     
     # -- draws the player
     ui_stack[1] = player.draw(gameSurface, camera)
@@ -199,7 +214,10 @@ def render_tiles():
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
             for num, tile in enumerate(tiles_list):
-                handle_specific_tiles(layer_name, num, tile, speed, ui_stack)
+                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
+                    continue
+                handle_specific_tiles(layer_name, num, tile, speed)
+                handle_specific_tile_grahics(tile, speed)
 
 def draw_ui():
     for sprite_item, sprites in ui_stack.items():

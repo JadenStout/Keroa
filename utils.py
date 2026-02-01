@@ -1,5 +1,10 @@
 import pygame, os, sys
 
+image_types = {
+    0: [6, 7],
+    1: [0, 1]
+}
+
 class Slider:
     def __init__(self, x, y, spriteSheet):
         self.x = x
@@ -135,3 +140,16 @@ def get_sprites(spritesheet, animations):
         frame_height_offset += height
 
     return extracted_animations
+
+def tile_visible(tile, camera, speed, screen_w, screen_h):
+    # Transform tile rect to screen coordinates
+    screen_rect = pygame.Rect(
+        tile.rect.x - camera[0] * speed,
+        tile.rect.y - camera[1] * speed,
+        tile.rect.w,
+        tile.rect.h
+    )
+    # Screen rectangle
+    screen_rect_area = pygame.Rect(0, 0, screen_w, screen_h)
+    # Return True if any part overlaps
+    return screen_rect.colliderect(screen_rect_area)

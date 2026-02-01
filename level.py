@@ -35,17 +35,42 @@ class Tile:
     def open(self):
         self.collideable = not self.collideable
 
+class BreakalbeDoor(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier):
+        super().__init__(x, y, w, h, type, typeIdentifier)
+
     def hit(self):
         self.damaged = True
         self.health -= 1
         if self.health <= 0:
             self.collideable = False
 
-class AnimatedTile(Tile):
+class Lever(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo):
         super().__init__(x, y, w, h, type, typeIdentifier)
 
-        self.animationsInfo = animationsInfo
+        LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/7.png')).convert_alpha()
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = utils.get_sprites(LeverSpriteSheet, self.animationsInfo)
+        self.currentAnimation = "idle"
+        self.frame = self.animations[self.currentAnimation][0]
+        self.frameIndex = 0
+        
+    def update(self):
+        self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            if self.currentAnimation == "closing":
+                self.currentAnimation = "closed"
+            self.frameIndex = 0
+
+    def hit(self):
+        self.frameIndex = 0
+        self.currentAnimation = "closing"
 
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo):
@@ -69,6 +94,7 @@ class NPC(Tile):
         self.collideable = False
         self.pfp = None
         self.facingRight = True
+        self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
 
     def display_text(self, screenWidth, screenHeight):
         ui_stacked_items = {}
@@ -80,7 +106,6 @@ class NPC(Tile):
                 padding = 48*self.gui_size
                 backdrop = pygame.Surface((backdropWidth, (textRect.height * 3)), pygame.SRCALPHA)
                 backdrop.fill((0,0,0,100))
-                self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
 
                 ui_stacked_items[0] = [backdrop, ((screenWidth / 2) - (backdropWidth / 2), (screenHeight - 30) - (textRect.height * 3) - padding)]
 
@@ -142,12 +167,8 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
         'layer_0': [],
         'layer_1': []
     }
-    image_types = {
-        0: [6],
-        1: [0, 1]
-    }
     for num in range(9, 31):
-        image_types[0].append(num)
+        utils.image_types[0].append(num)
 
     current_layer = None
 
@@ -171,8 +192,12 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
                     tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type])
                     tile.image_type = True
                     tiles[current_layer].append(tile)
+                elif (typeIdentifier == 0 and type == 7):
+                    tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type])
+                    tile.image_type = True
+                    tiles[current_layer].append(tile)
                 else:
-                    if type in image_types[typeIdentifier]:
+                    if type in utils.image_types[typeIdentifier]:
                         tile = Tile(x, y, w, h, type, typeIdentifier)
                         tile.image_type = True
                         tiles[current_layer].append(tile)
@@ -193,7 +218,6 @@ def save_map(filename, tiles):
                     f"{tile.rect.y},"
                     f"{tile.rect.w},"
                     f"{tile.rect.h},"
-                    f"{tile.layer},"
                     f"{tile.type},"
                     f"{tile.typeIdentifier}\n"
                 )
