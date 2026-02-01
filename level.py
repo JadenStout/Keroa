@@ -49,6 +49,7 @@ class Lever(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo):
         super().__init__(x, y, w, h, type, typeIdentifier)
 
+<<<<<<< HEAD
         LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/7.png')).convert_alpha()
         self.animationsInfo = animationsInfo.copy()
         self.animations = utils.get_sprites(LeverSpriteSheet, self.animationsInfo)
@@ -59,11 +60,22 @@ class Lever(Tile):
     def update(self):
         self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
         info = self.animationsInfo[self.currentAnimation]
+=======
+        self.animationsInfo = animationsInfo
+        self.currentAnimation = "idle"
+        self.animations = pygame.image.load(utils.resource_path(f'assets/0/{type}')).convert_alpha()
+        self.frameIndex = 0
+        self.facingRight = False
+    
+    def update(self):
+        info = self.animationsInfo[self.currentAnimation].copy()
+>>>>>>> eafb831666465fc99d4583f40771795ed9e0f176
         frameSpeed = info[2]
         frameCount = info[1]
 
         self.frameIndex += frameSpeed
         if self.frameIndex >= frameCount:
+<<<<<<< HEAD
             if self.currentAnimation == "closing":
                 self.currentAnimation = "closed"
             self.frameIndex = 0
@@ -71,6 +83,9 @@ class Lever(Tile):
     def hit(self):
         self.frameIndex = 0
         self.currentAnimation = "closing"
+=======
+            self.frameIndex = 0
+>>>>>>> eafb831666465fc99d4583f40771795ed9e0f176
 
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo):
@@ -83,7 +98,6 @@ class NPC(Tile):
         self.animations = utils.get_sprites(NPCSpriteSheet, self.animationsInfo)
         self.currentAnimation = "idle"
         self.frameIndex = 0
-        self.facingRight = False
 
         self.gui_size = 2
         self.font = pygame.font.Font(None, 16 * self.gui_size)
@@ -116,7 +130,7 @@ class NPC(Tile):
         return ui_stacked_items
 
     def update(self, surf, camera):
-        info = self.animationsInfo[self.currentAnimation]
+        info = self.animationsInfo[self.currentAnimation].copy()
         frameSpeed = info[2]
         frameCount = info[1]
 
@@ -160,6 +174,26 @@ class ElderToad(NPC):
             self.currentAnimation = "blink"
         
         self.draw(surf, camera)
+
+class State:
+    def __init__(self, stateName):
+        self.tiles = load_level(f"maps/{stateName}.txt")
+        self.player = False
+
+class StateManager:
+    def __init__(self):
+        self.states = {}
+        self.currentState = None
+
+    def add_state(self, stateName, state):
+        self.states[stateName] = state
+    
+    def load_state(self, stateName):
+        state = State(stateName)
+        self.add_state(stateName, state)
+    
+    def set_state(self, stateName):
+        self.currentState = stateName
 
 def load_level(extraTypeInfo, filename="maps/map.txt"):
     tiles = {
@@ -224,23 +258,3 @@ def save_map(filename, tiles):
             f.write("\n")
 
     print(f"Map saved to {filename}")
-
-class State:
-    def __init__(self, stateName):
-        self.tiles = load_level(f"maps/{stateName}.txt")
-        self.player = False
-
-class StateManager:
-    def __init__(self):
-        self.states = {}
-        self.currentState = None
-
-    def add_state(self, stateName, state):
-        self.states[stateName] = state
-    
-    def load_state(self, stateName):
-        state = State(stateName)
-        self.add_state(stateName, state)
-    
-    def set_state(self, stateName):
-        self.currentState = stateName
