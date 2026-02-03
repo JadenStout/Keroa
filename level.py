@@ -12,6 +12,7 @@ class Tile:
         self.maxCoolDown = 40
         self.collideable = True
         self.image_type = False
+        self.static = False
 
         # Used for breakable doors or doors in general
         self.toggleState = False
@@ -180,21 +181,19 @@ class StateManager:
     def set_state(self, stateName):
         self.currentState = stateName
 
-def load_level(extraTypeInfo, filename="maps/map.txt"):
+def load_level(extraTypeInfo, screen_w, screen_h, types, filename="maps/map.txt"):
     tiles = {
         'layer_-1': [],
         'layer_0': [],
         'layer_1': []
     }
-    for num in range(9, 31):
-        utils.image_types[0].append(num)
 
+    layer_cache = {}
     current_layer = None
 
     with open(utils.resource_path(filename), "r") as f:
         for line in f:
             line = line.strip()
-
             if not line:
                 continue
 
@@ -202,44 +201,57 @@ def load_level(extraTypeInfo, filename="maps/map.txt"):
                 current_layer = line
                 continue
 
-            if current_layer is not None:
-                if current_layer not in tiles:
-                    tiles[current_layer] = []
-                x, y, w, h, type, typeIdentifier = map(int, line.split(",")) # - future reference right now this is TempNPC
-                
-                if (typeIdentifier == 1 and type == 1):
-                    tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type])
-                    tile.image_type = True
-                    tiles[current_layer].append(tile)
-                elif (typeIdentifier == 0 and type == 7):
-                    tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type])
-                    tile.image_type = True
-                    tiles[current_layer].append(tile)
-                else:
-                    if type in utils.image_types[typeIdentifier]:
-                        tile = Tile(x, y, w, h, type, typeIdentifier)
-                        tile.image_type = True
-                        tiles[current_layer].append(tile)
-                    else:
-                        tiles[current_layer].append(Tile(x, y, w, h, type, typeIdentifier))
+            x, y, w, h, type, typeIdentifier = map(int, line.split(","))
 
-    return tiles
+            if typeIdentifier == 1 and type == 1:
+                tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type])
+                tile.image_type = True
 
-def save_map(filename, tiles):
+            elif typeIdentifier == 0 and type == 7:
+                tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type])
+                tile.image_type = True
+
+            else:
+                tile = Tile(x, y, w, h, type, typeIdentifier)
+                tile.image_type = type in utils.image_types[typeIdentifier]
+
+                if tile.image_type and tile.typeIdentifier == 0 and tile.type not in (6, 7):
+                    tile.static = True
+
+            tiles[current_layer].append(tile)
+
+    # --- split static tiles ---
+    static_tiles = {layer: [] for layer in tiles}
+
+    for layer in tiles:
+        for tile in tiles[layer]:
+            if tile.static:
+                static_tiles[layer].append(tile)
+
+        tiles[layer] = [t for t in tiles[layer] if not t.static]
+
+    # --- build cache ---
+    for layer in static_tiles:
+        if static_tiles[layer]:
+            surf, offset = utils.build_layer_surface(layer, static_tiles, screen_w, screen_h, types)
+            layer_cache[layer] = {
+                "surface": surf,
+                "offset": offset
+            }
+
+    return tiles, layer_cache, static_tiles
+
+
+def save_map(filename, tiles, static_tiles):
     with open(filename, "w") as f:
         for layer in sorted(tiles.keys()):
-            tile_list = tiles[layer]
-
             f.write(f"{layer}\n")
-            for tile in tile_list:
+            if layer not in static_tiles:
+                static_tiles[layer] = []
+            for tile in static_tiles[layer] + tiles[layer]:
                 f.write(
-                    f"{tile.rect.x},"
-                    f"{tile.rect.y},"
-                    f"{tile.rect.w},"
-                    f"{tile.rect.h},"
-                    f"{tile.type},"
-                    f"{tile.typeIdentifier}\n"
+                    f"{tile.rect.x},{tile.rect.y},"
+                    f"{tile.rect.w},{tile.rect.h},"
+                    f"{tile.type},{tile.typeIdentifier}\n"
                 )
             f.write("\n")
-
-    print(f"Map saved to {filename}")

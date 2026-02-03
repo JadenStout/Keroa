@@ -1,7 +1,7 @@
 import pygame, os, sys
 
 image_types = {
-    0: [6, 7],
+    0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
     1: [0, 1]
 }
 
@@ -153,3 +153,27 @@ def tile_visible(tile, camera, speed, screen_w, screen_h):
     screen_rect_area = pygame.Rect(0, 0, screen_w, screen_h)
     # Return True if any part overlaps
     return screen_rect.colliderect(screen_rect_area)
+
+def build_layer_surface(layer_name, tiles, WORLD_W, WORLD_H, types):
+    # Only use static tiles
+    layer_tiles = [t for t in tiles[layer_name] if t.static]
+    if not layer_tiles:
+        return None, (0, 0)
+
+    # Find the bounding box of the tiles
+    min_x = min(t.rect.left for t in layer_tiles)
+    min_y = min(t.rect.top for t in layer_tiles)
+    max_x = max(t.rect.right for t in layer_tiles)
+    max_y = max(t.rect.bottom for t in layer_tiles)
+
+    width = max_x - min_x
+    height = max_y - min_y
+
+    surf = pygame.Surface((width, height), pygame.SRCALPHA).convert_alpha()
+
+    for tile in layer_tiles:
+        img = types[tile.typeIdentifier][tile.type][0]
+        surf.blit(img, (tile.rect.x - min_x, tile.rect.y - min_y))
+
+    # Return the surface and the world-space offset
+    return surf, (min_x, min_y)

@@ -73,6 +73,9 @@ layerToTile = False
 current_tile = []
 selected_tile = None
 image_type = False
+
+layer_cache = {}
+
 # - type[0] iden, type[1] actual tile -
 type = [0, 0]
 
@@ -81,6 +84,8 @@ tiles = {
     'layer_0': [],
     'layer_1': []
 }
+
+static_tiles = {}
 
 layer_speeds = {
     -2: 0.75,
@@ -135,7 +140,6 @@ types = {
 for num in range(9, 31):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
-    utils.image_types[0].append(num)
 
 # --------------------------------------------------- used in general to get the mouse position -------
 def get_game_mouse_pos():
@@ -286,6 +290,15 @@ def slider_collision(mx, my):
             type[1] = 0
             type[0] = 1
 
+def render_static_layer(layer_name, speed):
+    if layer_name in layer_cache:
+        surf = layer_cache[layer_name]["surface"]
+        offset = layer_cache[layer_name]["offset"]
+
+        gameSurface.blit(surf,
+            (offset[0] -camera[0] * speed,
+            offset[1] -camera[1] * speed))
+
 # --------- decifers weather to use rect tiles or image tiles soon to be animated tiles as well -------
 def handle_tile_graphics():
     # --- sandwich the player between the tiles --
@@ -294,6 +307,9 @@ def handle_tile_graphics():
         if layer_num < 1:
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
+
+            render_static_layer(layer_name, speed)
+                
             for num, tile in enumerate(tiles_list):
                 if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
                     continue
@@ -309,6 +325,9 @@ def handle_tile_graphics():
         if layer_num >= 1:
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
+
+            render_static_layer(layer_name, speed)
+
             for num, tile in enumerate(tiles_list):
                 if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
                     continue
@@ -382,20 +401,32 @@ def select_tile(current_tile):
                 break
     return selected_tile, current_tile
 
+def tile_exists(tiles, layer_key, x, y, typeIdentifier, type):
+    if layer_key not in tiles:
+        return False
+
+    for t in tiles[layer_key]:
+        if (
+            t.rect.x == x and
+            t.rect.y == y and
+            t.type == type and
+            t.typeIdentifier == typeIdentifier
+        ):
+            print(t.type)
+            return True
+    return False
+
 # ------------------------------------------------------------------ creates a new on_grid tile -------
 def new_tile(current_tile, tiles):
     posx = ((mx + camera[0] * layer_speeds[layer]) // 64) * 64
     posy = ((my + camera[1] * layer_speeds[layer]) // 64) * 64
 
-    if image_type:
-        print("image")
-        print(type[0])
-        print(type[1])
+    layer_key = f"layer_{layer}"
+    if image_type and not tile_exists(tiles, layer_key, posx, posy, type[0], type[1]):
         if type[0] == 1 and type[1] == 1:
             tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
         if type[0] == 0 and type[1] == 7:
-            print("lever")
             tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
@@ -404,7 +435,6 @@ def new_tile(current_tile, tiles):
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
     else:
-        print("regular")
         if len(current_tile) == 0:
             current_tile.append([posx, posy])
         elif len(current_tile) == 1:
@@ -445,6 +475,7 @@ def new_tile(current_tile, tiles):
     
     return current_tile
 
+
 # ----------------------------------------------------------------- creates a new_off_grid_tile -------
 def new_off_grid_tile(tiles):
     posx = mx + camera[0] * layer_speeds[layer]
@@ -480,7 +511,7 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles = level.load_level(extraTypeInfo, os.path.join(mapFolder, map_name))
+    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameSurface.get_width(), gameSurface.get_height(), types, os.path.join(mapFolder, map_name))
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
             player.x, player.y = tile.rect.x, tile.rect.y
@@ -488,7 +519,7 @@ def load_current_map(current_map_index, camera, player, tiles):
     camera = [0, 0]
     print(f"Loaded map: {map_name}")
     
-    return tiles
+    return tiles, layer_cache, static_tiles
 
 while running:
     dt = clock.tick(60) / 1000
@@ -509,12 +540,12 @@ while running:
             if event.key == pygame.K_ESCAPE:
                 pygame.quit()
                 sys.exit()
-
+            
             if event.key == pygame.K_RETURN:
-                level.save_map("maps/map.txt", tiles)
+                level.save_map("maps/map.txt", tiles, static_tiles)
 
             if event.key == pygame.K_RSHIFT and map_files:
-                tiles = load_current_map(current_map_index, camera, player, tiles)
+                tiles, layer_cache, static_tiles = load_current_map(current_map_index, camera, player, tiles)
 
             if event.key == pygame.K_BACKSPACE:
                 current_tile, selected_tile = del_tile(current_tile, selected_tile, tiles)
