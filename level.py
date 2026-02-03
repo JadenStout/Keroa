@@ -49,7 +49,6 @@ class Lever(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo):
         super().__init__(x, y, w, h, type, typeIdentifier)
 
-<<<<<<< HEAD
         LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/7.png')).convert_alpha()
         self.animationsInfo = animationsInfo.copy()
         self.animations = utils.get_sprites(LeverSpriteSheet, self.animationsInfo)
@@ -60,22 +59,11 @@ class Lever(Tile):
     def update(self):
         self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
         info = self.animationsInfo[self.currentAnimation]
-=======
-        self.animationsInfo = animationsInfo
-        self.currentAnimation = "idle"
-        self.animations = pygame.image.load(utils.resource_path(f'assets/0/{type}')).convert_alpha()
-        self.frameIndex = 0
-        self.facingRight = False
-    
-    def update(self):
-        info = self.animationsInfo[self.currentAnimation].copy()
->>>>>>> eafb831666465fc99d4583f40771795ed9e0f176
         frameSpeed = info[2]
         frameCount = info[1]
 
         self.frameIndex += frameSpeed
         if self.frameIndex >= frameCount:
-<<<<<<< HEAD
             if self.currentAnimation == "closing":
                 self.currentAnimation = "closed"
             self.frameIndex = 0
@@ -83,9 +71,6 @@ class Lever(Tile):
     def hit(self):
         self.frameIndex = 0
         self.currentAnimation = "closing"
-=======
-            self.frameIndex = 0
->>>>>>> eafb831666465fc99d4583f40771795ed9e0f176
 
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo):

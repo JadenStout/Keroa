@@ -16,6 +16,7 @@ resolutions = {
     "1600x900": (1600, 900),
     "1920x1080": (1920, 1080),
 }
+
 currentResolution = "1920x1080"
 screenWidth, screenHeight = resolutions[currentResolution]
 gameWidth  = resolutions[currentResolution][0]
