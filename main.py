@@ -118,7 +118,10 @@ layer_speeds = {
 
 ui_stack = {}
 
-tiles = level.load_level(extraTypeInfo)
+static_tiles = {}
+layer_cache = {}
+
+tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameWidth, gameHeight, types)
 for tile in tiles['layer_0']:
     if tile.type == 0 and tile.typeIdentifier == 1:
         player.x, player.y = tile.rect.x, tile.rect.y
@@ -156,6 +159,7 @@ def draw_tile_rect(tile, speed):
         )
     )
 
+
 def handle_specific_tiles(layer_name, num, tile, ui_stack):
     if layer_name == 'layer_0':
         if tile.type == 5 and tile.typeIdentifier == 0: # ------------------------------------------------- Timed Tile ----
@@ -191,6 +195,15 @@ def handle_specific_tile_grahics(tile, speed):
             return
         draw_tile_rect(tile, speed)
 
+def render_static_layer(layer_name, speed):
+    if layer_name in layer_cache:
+        surf = layer_cache[layer_name]["surface"]
+        offset = layer_cache[layer_name]["offset"]
+
+        gameSurface.blit(surf,
+            (offset[0] -camera[0] * speed,
+            offset[1] -camera[1] * speed))
+
 def render_tiles():
     # --- sandwhich the player between the tiles --
     for layer_name, tiles_list in tiles.items():
@@ -198,6 +211,9 @@ def render_tiles():
         if layer_num < 1:
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
+
+            render_static_layer(layer_name, speed)
+
             for num, tile in enumerate(tiles_list):
                 if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
                     continue
@@ -213,6 +229,9 @@ def render_tiles():
         if layer_num >= 1:
             layer_index = int(layer_name.split('_')[1])
             speed = layer_speeds[layer_index]
+
+            render_static_layer(layer_name, speed)
+
             for num, tile in enumerate(tiles_list):
                 if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
                     continue
