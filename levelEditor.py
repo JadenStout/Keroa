@@ -392,13 +392,10 @@ def new_tile(current_tile, tiles):
         print(type[1])
         if type[0] == 1 and type[1] == 1:
             tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
-<<<<<<< HEAD
             tile.image_type = True
         if type[0] == 0 and type[1] == 7:
             print("lever")
             tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7])
-=======
->>>>>>> eafb831666465fc99d4583f40771795ed9e0f176
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:
