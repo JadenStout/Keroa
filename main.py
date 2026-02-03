@@ -11,12 +11,13 @@ resolutions = {
     "1080x640": (1080, 640),
     "1280x720": (1280, 720),
     "1600x900": (1600, 900),
+    "960x540" : (960, 540),
     "1920x1080": (1920, 1080),
 }
 
-currentResolution = "1920x1080"
+currentResolution = "1280x720"
 
-screenWidth, screenHeight = resolutions[currentResolution]
+screenWidth, screenHeight = (1920, 1080)
 
 gameWidth  = resolutions[currentResolution][0]
 gameHeight = resolutions[currentResolution][1]
@@ -31,6 +32,8 @@ clicking = False
 
 scaleX = screenWidth  / gameWidth
 scaleY = screenHeight / gameHeight
+print(scaleX)
+print(scaleY)
 
 playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
 healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
@@ -136,7 +139,7 @@ def get_game_mouse_pos():
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
-        tile.display_text(gameSurface, screenWidth, screenHeight)
+        ui_stack[0] = tile.display_text(screenWidth, screenHeight)
     elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
         gameSurface.blit(tile.frame,
@@ -167,7 +170,7 @@ def handle_specific_tiles(layer_name, num, tile, ui_stack):
         if tile.type == 1 and tile.typeIdentifier == 1: # ------------------------------------------------- Elder Toad ----
             if player.attackRect and player.attackRect.colliderect(tile.rect):
                 tile.textCounter += 1
-            ui_stack[0] = tile.display_text(gameSurface, screenWidth, screenHeight)
+            ui_stack[0] = tile.display_text(screenWidth, screenHeight)
         if tile.type == 7 and tile.typeIdentifier == 0 and player.on_ground: # --------------------------------- Lever ----
             if player.attackRect and player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed":
                 tile.hit()
@@ -241,7 +244,7 @@ def render_tiles():
 def draw_ui():
     for sprite_item, sprites in ui_stack.items():
         for index, spriteImage in sprites.items():
-            gameSurface.blit(spriteImage[0], spriteImage[1])
+            gameSurface.blit(pygame.transform.scale(spriteImage[0], (spriteImage[0].get_width() // scaleX, spriteImage[0].get_height() // scaleY )), spriteImage[1])
 
 def render_graphics(mx, my):
     gameSurface.fill((30, 30, 30))

@@ -163,8 +163,8 @@ def draw_tile_rect(tile, speed):
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
-        tile.display_text( screenWidth, screenHeight)
-    if (tile.type == 7 and tile.typeIdentifier == 0):
+        tile.display_text(screenWidth, screenHeight)
+    elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
         gameSurface.blit(tile.frame,
             (tile.rect.x - camera[0] * speed,
@@ -426,7 +426,8 @@ def new_tile(current_tile, tiles):
         if type[0] == 1 and type[1] == 1:
             tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
-        if type[0] == 0 and type[1] == 7:
+            tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 0 and type[1] == 7:
             tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
@@ -448,33 +449,23 @@ def new_tile(current_tile, tiles):
             w = abs(x2 - x1) + 64
             h = abs(y2 - y1) + 64
 
-            # added for the case where there is an NPC tile
-            if type[0] == 1:
-                if f'layer_{layer}' not in tiles:
-                    tiles[f'layer_{layer}'] = []
-                if type[1] == 0:
-                    tiles[f'layer_{layer}'].append(
-                            level.Tile(left, top, w, h, type[1], type[0])
-                        )
-            else: # if its not an NPC tile just move on with life
-                if f'layer_{layer}' not in tiles:
-                    tiles[f'layer_{layer}'] = []
+            if f'layer_{layer}' not in tiles:
+                tiles[f'layer_{layer}'] = []
 
-                if type[1] == 8: # added for the case where we have certain tyes of rects
-                    tiles[f'layer_{layer}'].append(
-                        level.BreakalbeDoor(left, top, w, h, type[1], type[0])
-                    )
-                else:
-                    tiles[f'layer_{layer}'].append(
-                        level.Tile(left, top, w, h, type[1], type[0])
-                    )
+            if type[1] == 8: # added for the case where we have certain tyes of rects
+                tiles[f'layer_{layer}'].append(
+                    level.BreakalbeDoor(left, top, w, h, type[1], type[0])
+                )
+            else:
+                tiles[f'layer_{layer}'].append(
+                    level.Tile(left, top, w, h, type[1], type[0])
+                )
 
             current_tile = []
         else:
             current_tile = [[posx, posy]]
-    
-    return current_tile
 
+    return current_tile
 
 # ----------------------------------------------------------------- creates a new_off_grid_tile -------
 def new_off_grid_tile(tiles):
@@ -487,14 +478,17 @@ def new_off_grid_tile(tiles):
     if f'layer_{layer}' not in tiles:
         tiles[f'layer_{layer}'] = []
     # added for the case where there is an NPC tile
-    if type[0] == 1 and type[1] == 1:
-        tile = level.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
-        tile.image_type = True
-        tiles[f'layer_{layer}'].append(tile)
-    else: # if its not an NPC tile just move on with life
-        tile = level.Tile(posx, posy, w, h, type[1], type[0])
-        tile.image_type = True
-        tiles[f'layer_{layer}'].append(tile)
+
+    layer_key = f"layer_{layer}"
+    if not tile_exists(tiles, layer_key, posx, posy, type[0], type[1]):
+        if type[0] == 1 and type[1] == 1:
+            tile = level.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
+        else: # if its not an NPC tile just move on with life
+            tile = level.Tile(posx, posy, w, h, type[1], type[0])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
 
 # -------------------------------------------------- deletes a tile weather off_grid or on_grid -------
 def del_tile(current_tile, selected_tile, tiles):

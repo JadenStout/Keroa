@@ -94,7 +94,6 @@ class NPC(Tile):
         self.collideable = False
         self.pfp = None
         self.facingRight = True
-        self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
 
     def display_text(self, screenWidth, screenHeight):
         ui_stacked_items = {}
@@ -129,7 +128,7 @@ class NPC(Tile):
     def draw(self, surf, camera):
         frameList = self.animations[self.currentAnimation]
         frame = frameList[int(self.frameIndex)]
-
+        
         frame_draw = frame if not self.facingRight else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
@@ -144,6 +143,7 @@ class ElderToad(NPC):
             3: self.font.render("The village is next..", False, (255,255,255)),
             4: self.font.render("NOW DEPART!", False, (255,255,255))
         }
+        self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
     
     def update(self, surf, camera):
         info = self.animationsInfo[self.currentAnimation]
