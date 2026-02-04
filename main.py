@@ -47,22 +47,6 @@ image_types = {
     1: [0, 1]
 }
 
-extraTypeInfo = {
-    0: {
-        6: {
-            "idle": [[64, 128], 1, 0.12]
-        }
-    },
-    1: {
-        0: {
-            "idle": [[128, 128], 1, 0.12],
-        },
-        1: {
-            "idle": [[97, 92], 1, 0.12],
-            "blink": [[97, 92], 4, 0.12]
-        }
-    }
-}
 
 extraTypeInfo = {
     0: {
@@ -74,6 +58,7 @@ extraTypeInfo = {
             "closing": [[64, 64], 10, 0.2],
             "closed": [[64, 64], 1, 0.12]
         }
+        
     },
     1: {
         0: {
@@ -88,7 +73,7 @@ extraTypeInfo = {
 
 types = {
     0: { # - Blocks -
-        0: (15, 19, 19),
+        0: (0,0,0), # old - 15, 19, 19
         1: (50, 50, 50),
         2: (60, 60, 60),
         3: (150, 20, 20),
@@ -105,17 +90,17 @@ types = {
     }
 }
 
-for num in range(9, 31):
+for num in range(9, 48):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
     image_types[0].append(num)
 
 layer_speeds = {
-    -2: 0.75,
+    -2: 1.0,
     -1: 1.0,
     0: 1.0,
     1: 1.0,
-    2: 1.15,
+    2: 1.05,
     3: 1.35,
 }
 
@@ -123,6 +108,8 @@ ui_stack = {}
 
 static_tiles = {}
 layer_cache = {}
+
+blur_rect = pygame.Rect(0,0,gameWidth,gameHeight)
 
 tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameWidth, gameHeight, types)
 for tile in tiles['layer_0']:
@@ -139,7 +126,7 @@ def get_game_mouse_pos():
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
-        ui_stack[0] = tile.display_text(screenWidth, screenHeight)
+        ui_stack[0] = tile.display_text(gameWidth, gameHeight)
     elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
         gameSurface.blit(tile.frame,
@@ -208,38 +195,33 @@ def render_static_layer(layer_name, speed):
             offset[1] -camera[1] * speed))
 
 def render_tiles():
-    # --- sandwhich the player between the tiles --
-    for layer_name, tiles_list in tiles.items():
-        layer_num = int(layer_name.split('_')[1])
-        if layer_num < 1:
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
+    # sort layers numerically so draw order is correct
+    sorted_layers = sorted(
+        tiles.keys(),
+        key=lambda l: int(l.split("_")[1])
+    )
 
-            render_static_layer(layer_name, speed)
+    for layer_name in sorted_layers:
+        layer_index = int(layer_name.split("_")[1])
+        speed = layer_speeds[layer_index]
+        tiles_list = tiles[layer_name]
 
-            for num, tile in enumerate(tiles_list):
-                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
-                    continue
-                handle_specific_tiles(layer_name, num, tile, ui_stack)
-                handle_specific_tile_grahics(tile, speed)
-    
-    # -- draws the player
-    ui_stack[1] = player.draw(gameSurface, camera)
+        # --- draw static cached layer ---
+        render_static_layer(layer_name, speed)
 
-    # -- draw tiles > 1 --
-    for layer_name, tiles_list in tiles.items():
-        layer_num = int(layer_name.split('_')[1])
-        if layer_num >= 1:
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
+        # --- draw dynamic tiles ---
+        for num, tile in enumerate(tiles_list):
+            if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
+                continue
 
-            render_static_layer(layer_name, speed)
+            handle_specific_tiles(layer_name, num, tile, ui_stack)
+            handle_specific_tile_grahics(tile, speed)
 
-            for num, tile in enumerate(tiles_list):
-                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
-                    continue
-                handle_specific_tiles(layer_name, num, tile, speed)
-                handle_specific_tile_grahics(tile, speed)
+        # --- draw player exactly at layer 0 ---
+        if layer_index == 0:
+            # blur_surf = gameSurface.subsurface(blur_rect)
+            # blurred = pygame.transform.box_blur(blur_surf, 8)
+            ui_stack[1] = player.draw(gameSurface, camera)
 
 def draw_ui():
     for sprite_item, sprites in ui_stack.items():

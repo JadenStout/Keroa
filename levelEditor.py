@@ -88,11 +88,11 @@ tiles = {
 static_tiles = {}
 
 layer_speeds = {
-    -2: 0.75,
+    -2: 1.0,
     -1: 1.0,
     0: 1.0,
     1: 1.0,
-    2: 1.15,
+    2: 1.0,
     3: 1.35,
 }
 
@@ -120,7 +120,7 @@ extraTypeInfo = {
 
 types = {
     0: { # - Blocks -
-        0: (15, 19, 19),
+        0: (0,0,0),
         1: (50, 50, 50),
         2: (60, 60, 60),
         3: (150, 20, 20),
@@ -137,7 +137,7 @@ types = {
     }
 }
 
-for num in range(9, 31):
+for num in range(9,48):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
 
@@ -275,8 +275,7 @@ def slider_collision(mx, my):
         focusLayerSlider.state = not focusLayerSlider.state
 
     if onGridToOffGridSlider.rect.collidepoint((mx, my)):
-        if type[1] == 1:
-            onGridToOffGridSlider.state = not onGridToOffGridSlider.state
+        onGridToOffGridSlider.state = not onGridToOffGridSlider.state
 
     if layerToTileSlider.rect.collidepoint((mx, my)):
         layerToTileSlider.state = not layerToTileSlider.state
@@ -290,6 +289,7 @@ def slider_collision(mx, my):
             type[1] = 0
             type[0] = 1
 
+# ---------------------------- handles performance by combining static objects into a solid one -------
 def render_static_layer(layer_name, speed):
     if layer_name in layer_cache:
         surf = layer_cache[layer_name]["surface"]
@@ -299,40 +299,33 @@ def render_static_layer(layer_name, speed):
             (offset[0] -camera[0] * speed,
             offset[1] -camera[1] * speed))
 
-# --------- decifers weather to use rect tiles or image tiles soon to be animated tiles as well -------
+# --------- deciphers whether to use rect tiles or image tiles -------
 def handle_tile_graphics():
-    # --- sandwich the player between the tiles --
-    for layer_name, tiles_list in tiles.items():
-        layer_num = int(layer_name.split('_')[1])
-        if layer_num < 1:
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
+    # sort layers numerically (VERY important)
+    sorted_layers = sorted(
+        tiles.keys(),
+        key=lambda l: int(l.split("_")[1])
+    )
 
-            render_static_layer(layer_name, speed)
-                
-            for num, tile in enumerate(tiles_list):
-                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
-                    continue
-                handle_specific_tiles(layer_name, num, tile, speed)
-                handle_specific_tile_grahics(tile, speed)
-    
-    # -- draws the player
-    player.draw(gameSurface, camera)
+    for layer_name in sorted_layers:
+        layer_index = int(layer_name.split("_")[1])
+        speed = layer_speeds[layer_index]
+        tiles_list = tiles[layer_name]
 
-    # -- draw tiles > 1 --
-    for layer_name, tiles_list in tiles.items():
-        layer_num = int(layer_name.split('_')[1])
-        if layer_num >= 1:
-            layer_index = int(layer_name.split('_')[1])
-            speed = layer_speeds[layer_index]
+        # --- draw static cached layer first ---
+        render_static_layer(layer_name, speed)
 
-            render_static_layer(layer_name, speed)
+        # --- draw dynamic tiles ---
+        for num, tile in enumerate(tiles_list):
+            if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
+                continue
 
-            for num, tile in enumerate(tiles_list):
-                if not utils.tile_visible(tile, camera, speed, gameWidth, gameHeight):
-                    continue
-                handle_specific_tiles(layer_name, num, tile, speed)
-                handle_specific_tile_grahics(tile, speed)
+            handle_specific_tiles(layer_name, num, tile, speed)
+            handle_specific_tile_grahics(tile, speed)
+
+        # --- draw player exactly at layer 0 ---
+        if layer_index == 0:
+            player.draw(gameSurface, camera)
 
 # ------------------------------------------------------------------- handles all text graphics -------
 def render_text():
@@ -401,6 +394,7 @@ def select_tile(current_tile):
                 break
     return selected_tile, current_tile
 
+# -------------------------------------------- checks to see if a tile already exists at a spot -------
 def tile_exists(tiles, layer_key, x, y, typeIdentifier, type):
     if layer_key not in tiles:
         return False

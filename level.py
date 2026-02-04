@@ -1,7 +1,7 @@
 import pygame, utils, random
 
 class Tile:
-    def __init__(self, x, y, w, h, type, typeIdentifier):
+    def __init__(self, x, y, w, h, type, typeIdentifier, scale=1):
         self.rect = pygame.Rect(x, y, w, h)
         self.type = type
         self.typeIdentifier = typeIdentifier
@@ -13,6 +13,7 @@ class Tile:
         self.collideable = True
         self.image_type = False
         self.static = False
+        self.scale = scale
 
         # Used for breakable doors or doors in general
         self.toggleState = False
@@ -37,8 +38,8 @@ class Tile:
         self.collideable = not self.collideable
 
 class BreakalbeDoor(Tile):
-    def __init__(self, x, y, w, h, type, typeIdentifier):
-        super().__init__(x, y, w, h, type, typeIdentifier)
+    def __init__(self, x, y, w, h, type, typeIdentifier, scale):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale)
 
     def hit(self):
         self.damaged = True
@@ -47,8 +48,8 @@ class BreakalbeDoor(Tile):
             self.collideable = False
 
 class Lever(Tile):
-    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo):
-        super().__init__(x, y, w, h, type, typeIdentifier)
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
 
         LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/7.png')).convert_alpha()
         self.animationsInfo = animationsInfo.copy()
@@ -74,8 +75,8 @@ class Lever(Tile):
         self.currentAnimation = "closing"
 
 class NPC(Tile):
-    def __init__(self, x, y, w, h, type, animationsInfo):
-        super().__init__(x, y, w, h, type, 1)
+    def __init__(self, x, y, w, h, type, animationsInfo, scale=1):
+        super().__init__(x, y, w, h, type, 1, scale=1)
 
         NPCSpriteSheet = pygame.image.load(utils.resource_path(f'assets/1/{type}.png')).convert_alpha()
 
@@ -134,8 +135,8 @@ class NPC(Tile):
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
 class ElderToad(NPC):
-    def __init__(self, x, y, w, h, type, animationsInfo):
-        super().__init__(x, y, w, h, type, animationsInfo)
+    def __init__(self, x, y, w, h, type, animationsInfo, scale=1):
+        super().__init__(x, y, w, h, type, animationsInfo, scale=1)
         self.pfp = pygame.image.load(utils.resource_path("assets/1/1Pfp.png")).convert_alpha()
         self.text = {
             1: self.font.render("Hello Ronoko.", False, (255,255,255)),
@@ -144,7 +145,7 @@ class ElderToad(NPC):
             4: self.font.render("NOW DEPART!", False, (255,255,255))
         }
         self.scaledpfp = pygame.transform.scale(self.pfp, (64*self.gui_size, 64*self.gui_size))
-    
+
     def update(self, surf, camera):
         info = self.animationsInfo[self.currentAnimation]
         frameSpeed = info[2]
@@ -199,20 +200,22 @@ def load_level(extraTypeInfo, screen_w, screen_h, types, filename="maps/map.txt"
 
             if line.startswith("layer_"):
                 current_layer = line
+                if current_layer not in tiles:
+                    tiles[current_layer] = []
                 continue
 
-            x, y, w, h, type, typeIdentifier = map(int, line.split(","))
+            x, y, w, h, type, typeIdentifier, scale = map(int, line.split(","))
 
             if typeIdentifier == 1 and type == 1:
-                tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type])
+                tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
 
             elif typeIdentifier == 0 and type == 7:
-                tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type])
+                tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
 
             else:
-                tile = Tile(x, y, w, h, type, typeIdentifier)
+                tile = Tile(x, y, w, h, type, typeIdentifier, scale)
                 tile.image_type = type in utils.image_types[typeIdentifier]
 
                 if tile.image_type and tile.typeIdentifier == 0 and tile.type not in (6, 7):
@@ -252,6 +255,7 @@ def save_map(filename, tiles, static_tiles):
                 f.write(
                     f"{tile.rect.x},{tile.rect.y},"
                     f"{tile.rect.w},{tile.rect.h},"
-                    f"{tile.type},{tile.typeIdentifier}\n"
+                    f"{tile.type},{tile.typeIdentifier},"
+                    f"{tile.scale}\n"
                 )
             f.write("\n")
