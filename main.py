@@ -219,8 +219,6 @@ def render_tiles():
 
         # --- draw player exactly at layer 0 ---
         if layer_index == 0:
-            # blur_surf = gameSurface.subsurface(blur_rect)
-            # blurred = pygame.transform.box_blur(blur_surf, 8)
             ui_stack[1] = player.draw(gameSurface, camera)
 
 def draw_ui():
