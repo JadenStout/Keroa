@@ -1,6 +1,6 @@
 import pygame, os, sys
 
-image_types = {
+image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
         21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
         31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
@@ -8,32 +8,35 @@ image_types = {
     1: [0, 1]
 }
 
+# ---------------------------------------------------- Used for the LevelEditor (just a slider) -------
 class Slider:
     def __init__(self, x, y, spriteSheet):
         self.x = x
         self.y = y
         self.w = 63
         self.h = 28
-        self.states = {
+        self.states = { # establishes 2 states for the Slider
             'off': spriteSheet.subsurface((0, 0, 63, 26)),
             'on': spriteSheet.subsurface((63, 0, 63, 26))
         }
         self.state = True
 
     def update(self, surface):
+        # uses pygames Rect for collision
         self.rect = pygame.Rect(self.x, self.y, self.w, self.h)
         if self.state:
             surface.blit(self.states['on'], self.rect)
         else:
             surface.blit(self.states['off'], self.rect)
 
+# --------------------------------------------------- Used for the light aura around the player -------
 class light:
     def __init__(self, pos, radius, partitions=5):
         self.pos = list(pos)
         self.radius = radius
         self.partitions = partitions
-        self.surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
-        self._build_mask()
+        self.surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA) # Creates a light surface
+        self._build_mask() # Makes a mask from the light surface
 
     def _build_mask(self):
         self.surface.fill((0, 0, 0, 0))
@@ -48,9 +51,9 @@ class light:
             # How much of the radius this ring uses
             ring_thickness = int(self.radius * (weight / total))
 
-            alpha = int(255 * (i / (len(weights) - 1)) * 0.45)
+            alpha = int(255 * (i / (len(weights) - 1)) * 0.45) # Just chooses how light each ring is
 
-            pygame.draw.circle(
+            pygame.draw.circle( # Draws a ring using the mask
                 self.surface,
                 (255, 255, 255, alpha),
                 (self.radius, self.radius),
@@ -60,12 +63,13 @@ class light:
             current_radius -= ring_thickness
 
     def draw(self, target_surface):
-        target_surface.blit(
+        target_surface.blit( 
             self.surface,
             (self.pos[0] - self.radius, self.pos[1] - self.radius),
             special_flags=pygame.BLEND_RGBA_SUB
         )
 
+# --------------------------------------------------- Used for the alpha layer around the light -------
 class darkness:
     def __init__(self, size, alpha=120):
         self.surface = pygame.Surface(size, pygame.SRCALPHA)
@@ -80,6 +84,7 @@ class darkness:
     def end(self, screen):
         screen.blit(self.surface, (0, 0))
 
+# ---------------------------------- (was previously used) to draw the grid of the LevelEditor  -------
 def draw_grid(surface, camera, layer_speed):
     cell_size = 64
     grid_cells = 16
@@ -91,6 +96,7 @@ def draw_grid(surface, camera, layer_speed):
 
     color = (50, 50, 50) 
 
+    # Creates all of the cols
     for x in range(0, grid_width + 1, cell_size):
         pygame.draw.line(
             surface,
@@ -100,6 +106,7 @@ def draw_grid(surface, camera, layer_speed):
             1
         )
 
+    # Creates all of the rows
     for y in range(0, grid_height + 1, cell_size):
         pygame.draw.line(
             surface,
@@ -109,8 +116,9 @@ def draw_grid(surface, camera, layer_speed):
             1
         )
 
+# ----------------------------------------- Used to test for if there is a controller connected -------
 def test_for_controller():
-    joystick_count = pygame.joystick.get_count()
+    joystick_count = pygame.joystick.get_count() # gets the amount of joysticks (controllers) connected
     if joystick_count > 0:
         controller = pygame.joystick.Joystick(0)
         print(f"Controller detected: {controller.get_name()}")
@@ -119,6 +127,7 @@ def test_for_controller():
         controller = None
     return controller
 
+# ---------------------------- Used to get file locations no matter where the game is installed -------
 def resource_path(relative_path):
     try:
         base_path = sys._MEIPASS
@@ -126,24 +135,27 @@ def resource_path(relative_path):
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
+# --------------------------------------------- Used to get sprite slices from the spritesheets -------
 def get_sprites(spritesheet, animations):
     extracted_animations = {}
     frame_height_offset = 0
 
-    for name, (size, frame_count, frame_speed) in animations.items():
+    # Loops through all the data for the animation
+    for name, (size, frame_count, frame_speed) in animations.items(): # Frame_speed is only mentioned here not used.
         width, height = size
         extracted_animations[name] = []
 
-        for frame in range(frame_count):
+        for frame in range(frame_count): # Loops for every frame
             frame_surface = spritesheet.subsurface(
                 (frame * width, frame_height_offset, width, height)
             )
             extracted_animations[name].append(frame_surface)
 
-        frame_height_offset += height
+        frame_height_offset += height # Moves to the next row
 
     return extracted_animations
 
+# ---------------------------------------------------- Tests if a tile is on the screen or not  -------
 def tile_visible(tile, camera, speed, screen_w, screen_h):
     # Transform tile rect to screen coordinates
     screen_rect = pygame.Rect(
@@ -157,7 +169,8 @@ def tile_visible(tile, camera, speed, screen_w, screen_h):
     # Return True if any part overlaps
     return screen_rect.colliderect(screen_rect_area)
 
-def build_layer_surface(layer_name, tiles, WORLD_W, WORLD_H, types):
+# ---------------------------------------------------------------- Builds static layer surfaces -------
+def build_layer_surface(layer_name, tiles, types):
     # Only use static tiles
     layer_tiles = [t for t in tiles[layer_name] if t.static]
     if not layer_tiles:

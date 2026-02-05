@@ -1,6 +1,7 @@
 import pygame
 import utils
 
+# ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
     def __init__(self, pos, size, sprite_sheet, health_sheet):
         self.x, self.y = pos

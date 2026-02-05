@@ -7,6 +7,7 @@ pygame.joystick.init()
 
 controller = utils.test_for_controller()
 
+currentResolution = "1920x1080"
 resolutions = {
     "1080x640": (1080, 640),
     "1280x720": (1280, 720),
@@ -15,25 +16,19 @@ resolutions = {
     "1920x1080": (1920, 1080),
 }
 
-currentResolution = "1280x720"
 
 screenWidth, screenHeight = (1920, 1080)
-
 gameWidth  = resolutions[currentResolution][0]
 gameHeight = resolutions[currentResolution][1]
+scaleX = screenWidth  / gameWidth
+scaleY = screenHeight / gameHeight
 
 window = pygame.display.set_mode((screenWidth, screenHeight), pygame.NOFRAME)
 pygame.display.set_caption("Keroa: Echoes of the Fen")
-
 gameSurface = pygame.Surface((gameWidth, gameHeight))
-clock = pygame.time.Clock()
 pygame.mouse.set_visible(False)
+clock = pygame.time.Clock()
 clicking = False
-
-scaleX = screenWidth  / gameWidth
-scaleY = screenHeight / gameHeight
-print(scaleX)
-print(scaleY)
 
 playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
 healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
@@ -47,6 +42,14 @@ image_types = {
     1: [0, 1]
 }
 
+layer_speeds = {
+    -2: 1.0,
+    -1: 1.0,
+    0: 1.0,
+    1: 1.0,
+    2: 1.05,
+    3: 1.35,
+}
 
 extraTypeInfo = {
     0: {
@@ -95,34 +98,26 @@ for num in range(9, 48):
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
     image_types[0].append(num)
 
-layer_speeds = {
-    -2: 1.0,
-    -1: 1.0,
-    0: 1.0,
-    1: 1.0,
-    2: 1.05,
-    3: 1.35,
-}
-
 ui_stack = {}
-
 static_tiles = {}
 layer_cache = {}
 
 blur_rect = pygame.Rect(0,0,gameWidth,gameHeight)
+darkness = utils.darkness((gameSurface.width, gameSurface.height), alpha=120)
+player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
 
-tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameWidth, gameHeight, types)
+tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, types)
+
 for tile in tiles['layer_0']:
     if tile.type == 0 and tile.typeIdentifier == 1:
         player.x, player.y = tile.rect.x, tile.rect.y
 
-darkness = utils.darkness((gameSurface.width, gameSurface.height), alpha=120)
-player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
-
+# ---------------------------------------------------------- Returns the correct mouse position -------
 def get_game_mouse_pos():
     mx, my = pygame.mouse.get_pos()
     return mx / scaleX, my / scaleY
 
+# --------------------------------------------------------------------------- Draws image tiles -------
 def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
@@ -137,6 +132,7 @@ def draw_image_rect(tile, speed):
             (tile.rect.x - camera[0] * speed,
             tile.rect.y - camera[1] * speed))
 
+# ---------------------------------------------------------------------- Draws basic fill tiles -------
 def draw_tile_rect(tile, speed):
     pygame.draw.rect( 
         gameSurface,
@@ -149,7 +145,7 @@ def draw_tile_rect(tile, speed):
         )
     )
 
-
+# ------------------------------------------------------------------------- Handles tile events -------
 def handle_specific_tiles(layer_name, num, tile, ui_stack):
     if layer_name == 'layer_0':
         if tile.type == 5 and tile.typeIdentifier == 0: # ------------------------------------------------- Timed Tile ----
@@ -166,6 +162,7 @@ def handle_specific_tiles(layer_name, num, tile, ui_stack):
             if player.attackRect and player.attackRect.colliderect(tile.rect):
                 tile.hit()
 
+# ----------------------------------------------------------------------- Handles tile graphics -------
 def handle_specific_tile_grahics(tile, speed):
     if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit ----
         pygame.draw.rect(
@@ -185,6 +182,7 @@ def handle_specific_tile_grahics(tile, speed):
             return
         draw_tile_rect(tile, speed)
 
+# ----------------------------------------------------------------------- Renders static layers -------
 def render_static_layer(layer_name, speed):
     if layer_name in layer_cache:
         surf = layer_cache[layer_name]["surface"]
@@ -194,6 +192,7 @@ def render_static_layer(layer_name, speed):
             (offset[0] -camera[0] * speed,
             offset[1] -camera[1] * speed))
 
+# --------------------------------------------------------------------------- Renders all tiles -------
 def render_tiles():
     # sort layers numerically so draw order is correct
     sorted_layers = sorted(
@@ -221,11 +220,13 @@ def render_tiles():
         if layer_index == 0:
             ui_stack[1] = player.draw(gameSurface, camera)
 
+# ------------------------------------------------------------------------------ Renders all ui -------
 def draw_ui():
     for sprite_item, sprites in ui_stack.items():
         for index, spriteImage in sprites.items():
             gameSurface.blit(pygame.transform.scale(spriteImage[0], (spriteImage[0].get_width() // scaleX, spriteImage[0].get_height() // scaleY )), spriteImage[1])
 
+# ------------------------------------------------------------------------ Renders all graphics -------
 def render_graphics(mx, my):
     gameSurface.fill((30, 30, 30))
     last_stack = ui_stack.copy()
@@ -244,6 +245,7 @@ def render_graphics(mx, my):
         if clicking:
             pygame.draw.circle(gameSurface, (255, 255, 255), (mx, my), 4)
 
+# ------------------------------------------------------------------------------ Main game loop -------
 while running:
     dt = clock.tick(60) / 1000
     keys = pygame.key.get_pressed()
