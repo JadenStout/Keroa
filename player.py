@@ -32,6 +32,8 @@ class Player:
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
         self.hearts = utils.get_sprites(health_sheet, self.health_info)
+        self.weapon = "BigSword"
+        self.weapon_image = None
         self.current_animation = "idle"
         self.frame_index = 0
 
@@ -45,6 +47,10 @@ class Player:
         self.attackCooldownMax = 30
         self.upAttack = None
         self.attackSize = 128
+    
+    def equip_weapon(self, name):
+        self.weapon = name
+        self.weapon_image = pygame.image.load(utils.resource_path(f"assets/weapons/{self.weapon}")).convert_alpha()
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
