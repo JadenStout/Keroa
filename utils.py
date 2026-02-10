@@ -29,6 +29,41 @@ class Slider:
         else:
             surface.blit(self.states['off'], self.rect)
 
+class Button:
+    def __init__(self, pos, size, color, text, scale):
+        self.x, self.y = pos
+        self.w, self.h = size
+        self.pos = pos
+        self.size = size
+        self.color = color
+        self.clicking = False
+        self.colliding = False
+        self.scale = scale
+
+        self.font = pygame.font.Font(None, 32)
+        self.text = self.font.render(text, True, (30,30,35))
+
+    def update(self, surface):
+        self.mpos = pygame.mouse.get_pos()
+        self.clicking = pygame.mouse.get_just_pressed()
+        self.rect = pygame.Rect(self.x, self.y, self.w, self.h)
+        
+        if self.rect.collidepoint((self.mpos[0] / self.scale[0], self.mpos[1] / self.scale[1])) and self.clicking[0]:
+            self.colliding = True
+        else:
+            self.colliding = False
+
+        self.render(surface)
+
+    def render_text(self, surface):
+        surface.blit(self.text,
+            (self.rect.centerx - self.text.get_width()/2,
+            self.rect.centery - self.text.get_height()/2))
+
+    def render(self, surface):
+        pygame.draw.rect(surface, self.color, self.rect, border_radius=10)
+        self.render_text(surface)
+
 # --------------------------------------------------- Used for the light aura around the player -------
 class light:
     def __init__(self, pos, radius, partitions=5):

@@ -34,8 +34,6 @@ class Game():
 
         self.scaleX = self.screenWidth  / self.gameWidth
         self.scaleY = self.screenHeight / self.gameHeight
-        print(self.scaleX)
-        print(self.scaleY)
 
         self.playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
         self.healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
@@ -107,6 +105,32 @@ class Game():
         }
 
         self.ui_stack = {}
+
+        self.buttons = {
+            "MainMenuState" : {
+                "playButton": utils.Button(
+                (self.gameSurface.get_width()/2 - 100, self.gameSurface.get_height()/2 - 25),
+                (200, 50), (143, 245, 180),
+                "Play",
+                (self.scaleX, self.scaleY)),
+
+                "settingsButton": utils.Button(
+                    (self.gameSurface.get_width()/2 - 60, self.gameSurface.get_height()/2 + 40),
+                    (120, 40),
+                    (100,100,100),
+                    "Settings",
+                    (self.scaleX, self.scaleY))
+            },
+
+            "SettingState" : {
+                "backButton": utils.Button(
+                    (20, 20),
+                    (100, 40),
+                    (140,100,100),
+                    "back",
+                    (self.scaleX, self.scaleY))
+            }
+        }
         
         self.static_tiles = {}
         self.layer_cache = {}
@@ -121,7 +145,11 @@ class Game():
         self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
         self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
 
-        self.state = "MainMenu"
+        '''
+        there is the MainMenuState
+        and the GameState
+        '''
+        self.state = "MainMenuState"
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -233,11 +261,19 @@ class Game():
         self.gameSurface.fill((30, 30, 30))
         last_stack = self.ui_stack.copy()
 
-        self.render_tiles()
+        if self.state == "GameState":
+            self.render_tiles()
+            self.darkness.begin()
+            self.darkness.apply(self.player_light)
+            self.darkness.end(self.gameSurface)
 
-        self.darkness.begin()
-        self.darkness.apply(self.player_light)
-        self.darkness.end(self.gameSurface)
+        elif self.state == "MainMenuState":
+            for buttonName, button in self.buttons["MainMenuState"].items():
+                button.update(self.gameSurface)
+        
+        elif self.state == "SettingState":
+            for buttonName, button in self.buttons["SettingState"].items():
+                button.update(self.gameSurface)
 
         if last_stack != self.ui_stack:
             self.draw_ui()
@@ -269,13 +305,26 @@ class Game():
                     if event.type == pygame.MOUSEBUTTONUP:
                         self.clicking = False
 
-            self.player.update(dt, keys, self.tiles, self.controller)
+            if self.state == "GameState":
+                self.player.update(dt, keys, self.tiles, self.controller)
 
-            self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
-            self.camera[1] += ((self.player.y - self.gameHeight // 2) - self.camera[1]) * 0.1
+                self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
+                self.camera[1] += ((self.player.y - self.gameHeight // 2) - self.camera[1]) * 0.1
 
-            self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
-            self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+                self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
+                self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+
+            elif self.state == "MainMenuState":
+                for buttonName, button in self.buttons["MainMenuState"].items():
+                    if buttonName == "playButton" and button.colliding:
+                        self.state = "GameState"
+                    if buttonName == "settingsButton" and button.colliding:
+                        self.state = "SettingState"
+            
+            elif self.state == "SettingState":
+                for buttonName, button in self.buttons["SettingState"].items():
+                    if buttonName == "backButton" and button.colliding:
+                        self.state = "MainMenuState"
 
             self.render_graphics(mx, my)
 
