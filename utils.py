@@ -48,7 +48,7 @@ class Button:
         self.clicking = pygame.mouse.get_just_pressed()
         self.rect = pygame.Rect(self.x, self.y, self.w, self.h)
         
-        if self.rect.collidepoint((self.mpos[0] / self.scale[0], self.mpos[1] / self.scale[1])) and self.clicking[0]:
+        if self.rect.collidepoint((self.mpos[0], self.mpos[1])) and self.clicking[0]:
             self.colliding = True
         else:
             self.colliding = False
@@ -228,3 +228,9 @@ def build_layer_surface(layer_name, tiles, types):
 
     # Return the surface and the world-space offset
     return surf, (min_x, min_y)
+
+def draw_mouse(realmx, realmy, surface, controller, clicking):
+    if controller is None:
+        pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 8, 1)
+        if clicking:
+            pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 4)

@@ -109,17 +109,17 @@ class Game():
         self.buttons = {
             "MainMenuState" : {
                 "playButton": utils.Button(
-                (self.gameSurface.get_width()/2 - 100, self.gameSurface.get_height()/2 - 25),
+                (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
                 (200, 50), (143, 245, 180),
                 "Play",
-                (self.scaleX, self.scaleY)),
+                (1, 1)),
 
                 "settingsButton": utils.Button(
-                    (self.gameSurface.get_width()/2 - 60, self.gameSurface.get_height()/2 + 40),
+                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 40),
                     (120, 40),
                     (100,100,100),
                     "Settings",
-                    (self.scaleX, self.scaleY))
+                    (1, 1))
             },
 
             "SettingState" : {
@@ -128,7 +128,7 @@ class Game():
                     (100, 40),
                     (140,100,100),
                     "back",
-                    (self.scaleX, self.scaleY))
+                    (1, 1))
             }
         }
         
@@ -150,6 +150,17 @@ class Game():
         and the GameState
         '''
         self.state = "MainMenuState"
+
+        self.fonts = {
+            "MenuHeader": pygame.font.Font(None, 64),
+            "MenuSub": pygame.font.Font(None, 48)
+        }
+
+        self.text = {
+            "SettingState": {
+                "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)), (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255))).get_width()/2]
+            }
+        }
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -258,8 +269,11 @@ class Game():
                 self.gameSurface.blit(pygame.transform.scale(spriteImage[0], (spriteImage[0].get_width() // self.scaleX, spriteImage[0].get_height() // self.scaleY )), spriteImage[1])
 
     def render_graphics(self, mx, my):
+        self.window.fill((30, 30, 30))
         self.gameSurface.fill((30, 30, 30))
         last_stack = self.ui_stack.copy()
+        realmx = pygame.mouse.get_pos()[0]
+        realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
             self.render_tiles()
@@ -267,21 +281,28 @@ class Game():
             self.darkness.apply(self.player_light)
             self.darkness.end(self.gameSurface)
 
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
+
         elif self.state == "MainMenuState":
             for buttonName, button in self.buttons["MainMenuState"].items():
-                button.update(self.gameSurface)
+                button.update(self.window)
+
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
         
         elif self.state == "SettingState":
             for buttonName, button in self.buttons["SettingState"].items():
-                button.update(self.gameSurface)
+                button.update(self.window)
 
-        if last_stack != self.ui_stack:
-            self.draw_ui()
+            if last_stack != self.ui_stack:
+                self.draw_ui()
 
-        if self.controller is None:
-            pygame.draw.circle(self.gameSurface, (255, 255, 255), (mx, my), 8, 1)
-            if self.clicking:
-                pygame.draw.circle(self.gameSurface, (255, 255, 255), (mx, my), 4)
+            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
 
     def update(self):
         while self.running:
@@ -313,6 +334,15 @@ class Game():
 
                 self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
                 self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+                
+                self.render_graphics(mx, my)
+
+                scaled = pygame.transform.scale(
+                    self.gameSurface,
+                    (self.screenWidth, self.screenHeight)
+                )
+                self.window.blit(scaled, (0, 0))
+                pygame.display.flip()
 
             elif self.state == "MainMenuState":
                 for buttonName, button in self.buttons["MainMenuState"].items():
@@ -320,20 +350,17 @@ class Game():
                         self.state = "GameState"
                     if buttonName == "settingsButton" and button.colliding:
                         self.state = "SettingState"
+
+                self.render_graphics(mx, my)
+                pygame.display.flip()
             
             elif self.state == "SettingState":
                 for buttonName, button in self.buttons["SettingState"].items():
                     if buttonName == "backButton" and button.colliding:
                         self.state = "MainMenuState"
-
-            self.render_graphics(mx, my)
-
-            scaled = pygame.transform.scale(
-                self.gameSurface,
-                (self.screenWidth, self.screenHeight)
-            )
-            self.window.blit(scaled, (0, 0))
-            pygame.display.flip()
+                
+                self.render_graphics(mx, my)
+                pygame.display.flip()
 
 game = Game()
 
