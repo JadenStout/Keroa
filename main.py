@@ -1,4 +1,4 @@
-import pygame, sys, utils
+import pygame, sys, utils, random
 from player import Player
 import level
 
@@ -112,14 +112,14 @@ class Game():
                 (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
                 (200, 50), (143, 245, 180),
                 "Play",
-                (1, 1)),
+                (1, 1), True),
 
                 "settingsButton": utils.Button(
                     (self.window.get_width()/2 - 60, self.window.get_height()/2 + 40),
                     (120, 40),
                     (100,100,100),
                     "Settings",
-                    (1, 1))
+                    (1, 1), True)
             },
 
             "SettingState" : {
@@ -128,7 +128,7 @@ class Game():
                     (100, 40),
                     (140,100,100),
                     "back",
-                    (1, 1))
+                    (1, 1), True)
             }
         }
         
@@ -158,9 +158,13 @@ class Game():
 
         self.text = {
             "SettingState": {
-                "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)), (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255))).get_width()/2]
+                "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)),
+                    (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255)).get_width()/2,
+                    200)]
             }
         }
+
+        self.emitter = utils.make_rain(self.window.get_rect())
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -268,8 +272,15 @@ class Game():
             for index, spriteImage in sprites.items():
                 self.gameSurface.blit(pygame.transform.scale(spriteImage[0], (spriteImage[0].get_width() // self.scaleX, spriteImage[0].get_height() // self.scaleY )), spriteImage[1])
 
+    def draw_text(self, currentState):
+        for stateName, state in self.text.items():
+            if stateName == currentState:
+                for textName, textData in state.items():
+                    print(textName)
+                    self.window.blit(textData[0], textData[1])
+
     def render_graphics(self, mx, my):
-        self.window.fill((30, 30, 30))
+        self.window.fill((0,0,0))
         self.gameSurface.fill((30, 30, 30))
         last_stack = self.ui_stack.copy()
         realmx = pygame.mouse.get_pos()[0]
@@ -287,6 +298,7 @@ class Game():
             utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
 
         elif self.state == "MainMenuState":
+            self.emitter.draw(self.window)
             for buttonName, button in self.buttons["MainMenuState"].items():
                 button.update(self.window)
 
@@ -296,6 +308,7 @@ class Game():
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
         
         elif self.state == "SettingState":
+            self.emitter.draw(self.window)
             for buttonName, button in self.buttons["SettingState"].items():
                 button.update(self.window)
 
@@ -303,6 +316,7 @@ class Game():
                 self.draw_ui()
 
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.draw_text(self.state)
 
     def update(self):
         while self.running:
@@ -345,18 +359,24 @@ class Game():
                 pygame.display.flip()
 
             elif self.state == "MainMenuState":
+                self.emitter.update(dt)
+                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
                         self.state = "GameState"
                     if buttonName == "settingsButton" and button.colliding:
+                        self.emitter.config["color"] = [(106, 190, 48), (55, 148, 110)]
                         self.state = "SettingState"
 
                 self.render_graphics(mx, my)
                 pygame.display.flip()
             
             elif self.state == "SettingState":
+                self.emitter.update(dt)
+                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 for buttonName, button in self.buttons["SettingState"].items():
                     if buttonName == "backButton" and button.colliding:
+                        self.emitter.config["color"] = [(95, 205, 228)]
                         self.state = "MainMenuState"
                 
                 self.render_graphics(mx, my)

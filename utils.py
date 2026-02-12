@@ -1,4 +1,4 @@
-import pygame, os, sys
+import pygame, os, sys, random
 
 image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -30,7 +30,7 @@ class Slider:
             surface.blit(self.states['off'], self.rect)
 
 class Button:
-    def __init__(self, pos, size, color, text, scale):
+    def __init__(self, pos, size, color, text, scale, transparent):
         self.x, self.y = pos
         self.w, self.h = size
         self.pos = pos
@@ -39,9 +39,10 @@ class Button:
         self.clicking = False
         self.colliding = False
         self.scale = scale
+        self.transparent = transparent
 
-        self.font = pygame.font.Font(None, 32)
-        self.text = self.font.render(text, True, (30,30,35))
+        self.font = pygame.font.Font(None, 64)
+        self.text = self.font.render(text, True, (255,255,255))
 
     def update(self, surface):
         self.mpos = pygame.mouse.get_pos()
@@ -61,8 +62,11 @@ class Button:
             self.rect.centery - self.text.get_height()/2))
 
     def render(self, surface):
-        pygame.draw.rect(surface, self.color, self.rect, border_radius=10)
-        self.render_text(surface)
+        if self.transparent:
+            self.render_text(surface)
+        else:
+            pygame.draw.rect(surface, self.color, self.rect, border_radius=10)
+            self.render_text(surface)
 
 # --------------------------------------------------- Used for the light aura around the player -------
 class light:
@@ -118,6 +122,166 @@ class darkness:
 
     def end(self, screen):
         screen.blit(self.surface, (0, 0))
+
+class Particle:
+    def __init__(self, x, y, vx, vy, size, color, lifetime=None, gravity=0, fade=False):
+        self.x = float(x)
+        self.y = float(y)
+        self.vx = float(vx)
+        self.vy = float(vy)
+        self.size = size
+        self.color = color
+        self.gravity = gravity
+        self.lifetime = lifetime
+        self.age = 0
+        self.fade = fade
+
+    def update(self, dt):
+        self.vy += self.gravity * dt
+        self.x += self.vx * dt
+        self.y += self.vy * dt
+        if self.lifetime is not None:
+            self.age += dt
+
+    def alive(self):
+        if self.lifetime is None:
+            return True
+        return self.age < self.lifetime
+
+    def draw(self, surface):
+        if self.fade and self.lifetime:
+            alpha = max(0, 255 * (1 - self.age / self.lifetime))
+            s = pygame.Surface((self.size * 2, self.size * 2), pygame.SRCALPHA)
+            pygame.draw.circle(s, (*self.color, int(alpha)), (self.size, self.size), self.size)
+            surface.blit(s, (int(self.x - self.size), int(self.y - self.size)))
+        else:
+            pygame.draw.circle(surface, self.color, (int(self.x), int(self.y)), self.size)
+
+class ParticleEmitter:
+    """
+    Reusable screen-wide particle emitter.
+
+    config keys:
+        spawn_rate: particles per second
+        size_range: (min, max)
+        speed_x: (min, max)
+        speed_y: (min, max)
+        color: (r,g,b) or list of colors
+        gravity: float
+        lifetime: seconds or None
+        fade: bool
+        spawn_area: pygame.Rect or None (None = full screen)
+        wind: (min, max) extra x velocity over time
+    """
+
+    def __init__(self, screen_rect, config):
+        self.screen_rect = screen_rect
+        self.config = config
+        self.particles = []
+        self.spawn_accum = 0
+
+    def _rand(self, pair):
+        return random.uniform(pair[0], pair[1])
+
+    def _get_color(self):
+        c = self.config.get("color", (255, 255, 255))
+        if isinstance(c, (list, tuple)) and len(c) > 0 and isinstance(c[0], (list, tuple)):
+            return random.choice(c)
+        return c
+
+    def _spawn_pos(self):
+        area = self.config.get("spawn_area")
+        if area is None:
+            x = random.uniform(self.screen_rect.left, self.screen_rect.right)
+            y = random.uniform(self.screen_rect.top, self.screen_rect.top + 5)
+        else:
+            x = random.uniform(area.left, area.right)
+            y = random.uniform(area.top, area.bottom)
+        return x, y
+
+    def spawn_one(self):
+        x, y = self._spawn_pos()
+        vx = self._rand(self.config.get("speed_x", (0, 0)))
+        vy = self._rand(self.config.get("speed_y", (50, 100)))
+        size = int(self._rand(self.config.get("size_range", (2, 4))))
+
+        p = Particle(
+            x=x,
+            y=y,
+            vx=vx,
+            vy=vy,
+            size=size,
+            color=self._get_color(),
+            lifetime=self.config.get("lifetime"),
+            gravity=self.config.get("gravity", 0),
+            fade=self.config.get("fade", False),
+        )
+        self.particles.append(p)
+
+    def update(self, dt):
+        # spawn
+        rate = self.config.get("spawn_rate", 0)
+        self.spawn_accum += rate * dt
+        while self.spawn_accum >= 1:
+            self.spawn_one()
+            self.spawn_accum -= 1
+
+        wind = self.config.get("wind")
+
+        # update particles
+        alive_particles = []
+        for p in self.particles:
+            if wind:
+                p.vx += self._rand(wind) * dt
+
+            p.update(dt)
+
+            # keep if alive and on screen
+            if p.alive() and self.screen_rect.collidepoint(p.x, p.y):
+                alive_particles.append(p)
+
+        self.particles = alive_particles
+
+    def draw(self, surface):
+        for p in self.particles:
+            p.draw(surface)
+
+def make_snow(screen_rect):
+    return ParticleEmitter(pygame.Rect(screen_rect.x, screen_rect.y-20, screen_rect.w, screen_rect.h + 30), {
+        "spawn_rate": 20,
+        "size_range": (2, 5),
+        "speed_x": (-20, 20),
+        "speed_y": (20, 60),
+        "color": [(55, 148, 110), (153, 229, 80)],
+        "gravity": 5,
+        "lifetime": None,
+        "fade": False,
+        "wind": (-5, 5),
+    })
+
+def make_rain(screen_rect):
+    return ParticleEmitter(pygame.Rect(screen_rect.x, screen_rect.y-20, screen_rect.w, screen_rect.h + 30), {
+        "spawn_rate": 200,
+        "size_range": (1, 2),
+        "speed_x": (-30, -10),
+        "speed_y": (400, 600),
+        "color": [(95, 205, 228)],
+        "gravity": 0,
+        "lifetime": 1,
+        "fade": True,
+    })
+
+def make_dust(screen_rect):
+    return ParticleEmitter(screen_rect, {
+        "spawn_rate": 80,
+        "size_range": (2, 4),
+        "speed_x": (-40, 40),
+        "speed_y": (-20, 20),
+        "color": [(200, 180, 140), (180, 160, 120)],
+        "gravity": 0,
+        "lifetime": 3,
+        "fade": True,
+    })
 
 # ---------------------------------- (was previously used) to draw the grid of the LevelEditor  -------
 def draw_grid(surface, camera, layer_speed):
