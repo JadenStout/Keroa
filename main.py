@@ -105,32 +105,6 @@ class Game():
         }
 
         self.ui_stack = {}
-
-        self.buttons = {
-            "MainMenuState" : {
-                "playButton": utils.Button(
-                (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
-                (200, 50), (143, 245, 180),
-                "Play",
-                (1, 1), True),
-
-                "settingsButton": utils.Button(
-                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 40),
-                    (120, 40),
-                    (100,100,100),
-                    "Settings",
-                    (1, 1), True)
-            },
-
-            "SettingState" : {
-                "backButton": utils.Button(
-                    (20, 20),
-                    (100, 40),
-                    (140,100,100),
-                    "back",
-                    (1, 1), True)
-            }
-        }
         
         self.static_tiles = {}
         self.layer_cache = {}
@@ -156,12 +130,118 @@ class Game():
             "MenuSub": pygame.font.Font(None, 48)
         }
 
+        # text, position, size
         self.text = {
+            "MainMenuState": {
+                "devName": [self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)),
+                    (self.window.get_width() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
+                    self.window.get_height() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
+            },
             "SettingState": {
                 "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)),
                     (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255)).get_width()/2,
-                    200)]
+                    200)],
+                "display_resolution": [self.fonts["MenuSub"].render("display resolution:", True, (255,255,255)),
+                    (self.window.get_width()/3.5,
+                    self.window.get_height()/16*4)],
+                "screen_size": [self.fonts["MenuSub"].render("screen size:", True, (255,255,255)),
+                    (self.window.get_width()/3.5,
+                    self.window.get_height()/16*10)],
             }
+        }
+
+        self.buttons = {
+            "MainMenuState" : {
+                "playButton": utils.Button(
+                (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
+                (200, 50), (143, 245, 180),
+                "Singleplayer",
+                (1, 1), True),
+
+                "settingsButton": utils.Button(
+                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 40),
+                    (120, 40),
+                    (100,100,100),
+                    "Settings",
+                    (1, 1), True)
+            },
+
+            "SettingState" : {
+                "backButton": utils.Button(
+                    (20, 20),
+                    (100, 40),
+                    (140,100,100),
+                    "back",
+                    (1, 1), True),
+                "960x540r": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*4),
+                    (225, 40),
+                    (20,20,20),
+                    "960x540",
+                    (1, 1), True),
+                "1080x640r": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*5),
+                    (225, 40),
+                    (20,20,20),
+                    "1080x640",
+                    (1, 1), True),
+                "1280x720r": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*6),
+                    (225, 40),
+                    (20,20,20),
+                    "1280x720",
+                    (1, 1), True),
+                "1600x900r": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*7),
+                    (225, 40),
+                    (20,20,20),
+                    "1600x900",
+                    (1, 1), True),
+                "1920x1080r": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*8),
+                    (225, 40),
+                    (20,20,20),
+                    "1920x1080",
+                    (1, 1), True),
+                
+                "960x540d": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*10),
+                    (225, 40),
+                    (20,20,20),
+                    "960x540",
+                    (1, 1), True),
+                "1080x640d": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*11),
+                    (225, 40),
+                    (20,20,20),
+                    "1080x640",
+                    (1, 1), True),
+                "1280x720d": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*12),
+                    (225, 40),
+                    (20,20,20),
+                    "1280x720",
+                    (1, 1), True),
+                "1600x900d": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*13),
+                    (225, 40),
+                    (20,20,20),
+                    "1600x900",
+                    (1, 1), True),
+                "1920x1080d": utils.Button(
+                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*14),
+                    (225, 40),
+                    (20,20,20),
+                    "1920x1080",
+                    (1, 1), True),
+            },
+            "InGameState" : {
+                "continueButton": utils.Button(
+                (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
+                (200, 50), (143, 245, 180),
+                "Continue",
+                (1, 1), True),
+            },
         }
 
         self.emitter = utils.make_rain(self.window.get_rect())
@@ -276,7 +356,6 @@ class Game():
         for stateName, state in self.text.items():
             if stateName == currentState:
                 for textName, textData in state.items():
-                    print(textName)
                     self.window.blit(textData[0], textData[1])
 
     def render_graphics(self, mx, my):
@@ -300,17 +379,29 @@ class Game():
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
             for buttonName, button in self.buttons["MainMenuState"].items():
-                button.update(self.window)
+                button.update(self.window, True)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
 
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.draw_text(self.state)
         
         elif self.state == "SettingState":
             self.emitter.draw(self.window)
             for buttonName, button in self.buttons["SettingState"].items():
-                button.update(self.window)
+                button.update(self.window, True)
+
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.draw_text(self.state)
+        
+        elif self.state == "InGameState":
+            self.emitter.draw(self.window)
+            for buttonName, button in self.buttons["InGameState"].items():
+                button.update(self.window, True)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -331,6 +422,8 @@ class Game():
 
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
+                        self.state = "InGameState"
+                    if event.key == pygame.K_BACKSPACE:
                         pygame.quit()
                         sys.exit()
 
@@ -378,7 +471,40 @@ class Game():
                     if buttonName == "backButton" and button.colliding:
                         self.emitter.config["color"] = [(95, 205, 228)]
                         self.state = "MainMenuState"
+                    if buttonName[-1] == 'r' and button.colliding:
+                        self.currentResolution = buttonName.strip('r')
+                        self.gameSurface = pygame.transform.scale(
+                            self.gameSurface,
+                            (self.resolutions[buttonName.strip('r')][0],
+                            self.resolutions[buttonName.strip('r')][1]))
+                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        self.gameWidth = self.resolutions[buttonName.strip('r')][0]
+                        self.gameHeight = self.resolutions[buttonName.strip('r')][1]
+                        self.scaleX = self.screenWidth  / self.gameWidth
+                        self.scaleY = self.screenHeight / self.gameHeight
+                    if buttonName[-1] == 'd' and button.colliding:
+                        self.currentResolution = buttonName.strip('r')
+                        self.gameSurface = pygame.transform.scale(
+                            self.gameSurface,
+                            (self.resolutions[buttonName.strip('d')][0],
+                            self.resolutions[buttonName.strip('d')][1]))
+                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        self.gameWidth = self.resolutions[buttonName.strip('d')][0]
+                        self.gameHeight = self.resolutions[buttonName.strip('d')][1]
+                        self.scaleX = self.screenWidth  / self.gameWidth
+                        self.scaleY = self.screenHeight / self.gameHeight
                 
+            elif self.state == "InGameState":
+                self.emitter.update(dt)
+                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                for buttonName, button in self.buttons["InGameState"].items():
+                    button.update(self.window, False)
+                    if buttonName == "continueButton" and button.colliding:
+                        print("yes")
+                        self.state = "GameState"
+
                 self.render_graphics(mx, my)
                 pygame.display.flip()
 

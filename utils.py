@@ -44,7 +44,7 @@ class Button:
         self.font = pygame.font.Font(None, 64)
         self.text = self.font.render(text, True, (255,255,255))
 
-    def update(self, surface):
+    def update(self, surface, draw):
         self.mpos = pygame.mouse.get_pos()
         self.clicking = pygame.mouse.get_just_pressed()
         self.rect = pygame.Rect(self.x, self.y, self.w, self.h)
@@ -54,7 +54,8 @@ class Button:
         else:
             self.colliding = False
 
-        self.render(surface)
+        if draw:
+            self.render(surface)
 
     def render_text(self, surface):
         surface.blit(self.text,
