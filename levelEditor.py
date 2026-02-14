@@ -499,7 +499,7 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name))
+    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameSurface.get_width(), gameSurface.get_height(), types, os.path.join(mapFolder, map_name))
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
             player.x, player.y = tile.rect.x, tile.rect.y
@@ -509,7 +509,6 @@ def load_current_map(current_map_index, camera, player, tiles):
     
     return tiles, layer_cache, static_tiles
 
-# ---------------------------------------------------------------------- Main level editor loop -------
 while running:
     dt = clock.tick(60) / 1000
     keys = pygame.key.get_pressed()
