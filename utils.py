@@ -3,8 +3,7 @@ import pygame, os, sys, random
 image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
         21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
-        31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
-        41, 42, 43, 44, 45, 46, 47],
+        31, 32, 33, 34, 35, 36, 37, 38, 39, 40,41, 42, 43, 44, 45, 46, 47],
     1: [0, 1]
 }
 
@@ -262,14 +261,14 @@ def make_snow(screen_rect):
 
 def make_rain(screen_rect):
     return ParticleEmitter(pygame.Rect(screen_rect.x, screen_rect.y-20, screen_rect.w, screen_rect.h + 30), {
-        "spawn_rate": 200,
+        "spawn_rate": 100,
         "size_range": (1, 2),
         "speed_x": (-30, -10),
         "speed_y": (400, 600),
         "color": [(95, 205, 228)],
         "gravity": 0,
         "lifetime": 1,
-        "fade": True,
+        "fade": False,
     })
 
 def make_dust(screen_rect):

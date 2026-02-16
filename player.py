@@ -20,6 +20,7 @@ class Player:
 
         self.health = 3
 
+        # frame size, length, speed
         self.animations_info = {
             "idle":     [[64, 64], 5, 0.12],
             "running":  [[64, 64], 10, 0.12],
@@ -32,8 +33,7 @@ class Player:
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
         self.hearts = utils.get_sprites(health_sheet, self.health_info)
-        self.weapon = "BigSword"
-        self.weapon_image = None
+        
         self.current_animation = "idle"
         self.frame_index = 0
 
@@ -47,10 +47,21 @@ class Player:
         self.attackCooldownMax = 30
         self.upAttack = None
         self.attackSize = 128
-    
+
+        self.weapon = "BigSword"
+        self.weapon_image = None
+        self.weapon_frame_index = None
+        self.equip_weapon(self.weapon)
+        self.attackAnimations = utils.get_sprites(
+            pygame.image.load(utils.resource_path(f"assets\weaponSlash.png")).convert_alpha(),
+            {
+                "SlashBasic": [[110, 30], 6, 0.12] 
+            }
+        )
+
     def equip_weapon(self, name):
         self.weapon = name
-        self.weapon_image = pygame.image.load(utils.resource_path(f"assets/weapons/{self.weapon}")).convert_alpha()
+        self.weapon_image = pygame.image.load(utils.resource_path(f"assets\weapons\{self.weapon}.png")).convert_alpha()
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -293,10 +304,26 @@ class Player:
         frame_list = self.animations[self.current_animation]
         frame = frame_list[int(self.frame_index)]
 
+        if self.weapon_frame_index != None:
+            self.weapon_frame_index += 0.5
+
+            if self.weapon_frame_index == 5:
+                self.weapon_frame_index = None      
+        else:
+            weapon = self.weapon_image if not self.facing_right else pygame.transform.flip(self.weapon_image, True, False)
+            surf.blit(weapon, (self.rect.x - camera[0], self.rect.y - camera[1]))
+        
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+
+        if self.weapon_frame_index != None and self.weapon_frame_index <= 5:
+            if not self.facing_right:
+                surf.blit(pygame.transform.flip(self.attackAnimations["SlashBasic"][int(self.weapon_frame_index)], False, False), (self.rect.x - camera[0] - 58, self.rect.y - camera[1] + 17))
+            else:
+                surf.blit(pygame.transform.flip(self.attackAnimations["SlashBasic"][int(self.weapon_frame_index)], True, False), (self.rect.x - camera[0] + 10, self.rect.y - camera[1] + 17))
+
         if self.attackRect:
-            pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
+            self.weapon_frame_index = 0
 
         return  self.draw_health()

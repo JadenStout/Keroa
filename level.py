@@ -92,6 +92,39 @@ class Lever(Tile):
         self.frameIndex = 0
         self.currentAnimation = "closing"
 
+# ------------------------------------------------------------- Door -------
+class Door(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
+
+        #This tile is an animated tile later on I will make a AnimatedTile class that holds most information for this class
+        LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/6.png')).convert_alpha()
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = utils.get_sprites(LeverSpriteSheet, self.animationsInfo)
+        self.currentAnimation = "idle"
+        self.frame = self.animations[self.currentAnimation][0]
+        self.frameIndex = 0
+        
+    def update(self):
+        # just updated the current image of the lever with the frameIndex
+        self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        # basically a trigger off animation
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount: # when the animation is done it does not loop
+            if self.currentAnimation == "closing":
+                self.currentAnimation = "closed"
+            self.frameIndex = 0
+    
+    # this is a helper function that just makes the block have no collision
+    def open(self):
+        self.collideable = not self.collideable
+        self.frameIndex = 0
+        self.currentAnimation = "closing"
+
 # ----------------------------------------------------------------------------- Basic npc class -------
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo, scale=1):
@@ -261,6 +294,10 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
 
             elif typeIdentifier == 0 and type == 7: # 0, 7 is the Lever type and a block
                 tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
+                tile.image_type = True
+
+            elif typeIdentifier == 0 and type == 6: # 0, 7 is the Lever type and a block
+                tile = Door(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
 
             else: # any non custom tiles are made below

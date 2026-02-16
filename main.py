@@ -51,7 +51,9 @@ class Game():
         self.extraTypeInfo = {
             0: {
                 6: {
-                    "idle": [[64, 128], 1, 0.12]
+                    "idle": [[64, 128], 1, 0.12],
+                    "closing": [[64, 128], 16, 0.2],
+                    "closed": [[64, 128], 1, 0.12]
                 },
                 7: {
                     "idle": [[64, 64], 1, 0.12],
@@ -73,13 +75,13 @@ class Game():
 
         self.types = {
             0: { # - Blocks -
-                0: (0,0,0), # old - 15, 19, 19
+                0: (10, 15, 12), # old - 15, 19, 19
                 1: (50, 50, 50),
                 2: (60, 60, 60),
                 3: (150, 20, 20),
                 4: (20, 20, 150),
                 5: (78, 185, 101),
-                6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha()],
+                6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
             },
@@ -96,11 +98,15 @@ class Game():
             self.image_types[0].append(num)
 
         self.layer_speeds = {
-            -2: 1.0,
+            -6: 0.2,
+            -5: 0.5,
+            -4: 0.5,
+            -3: 0.6,
+            -2: 0.98,
             -1: 1.0,
             0: 1.0,
             1: 1.0,
-            2: 1.05,
+            2: 1.0,
             3: 1.35,
         }
 
@@ -112,12 +118,18 @@ class Game():
         self.blur_rect = pygame.Rect(0,0,self.gameWidth,self.gameHeight)
 
         self.tiles, self.layer_cache, self.static_tiles = level.load_level(self.extraTypeInfo, self.types)
+
+        self.sorted_layers = sorted(
+            self.tiles.keys(),
+            key=lambda l: int(l.split("_")[1])
+        )
+
         for tile in self.tiles['layer_0']:
             if tile.type == 0 and tile.typeIdentifier == 1:
                 self.player.x, self.player.y = tile.rect.x, tile.rect.y
 
-        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
 
         '''
         there is the MainMenuState
@@ -235,6 +247,7 @@ class Game():
                     "1920x1080",
                     (1, 1), True),
             },
+            
             "InGameState" : {
                 "continueButton": utils.Button(
                 (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
@@ -259,22 +272,30 @@ class Game():
             self.gameSurface.blit(tile.frame,
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
+        elif (tile.type == 6 and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
         else:
             self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
 
     def draw_tile_rect(self, tile, speed):
-        pygame.draw.rect( 
-            self.gameSurface,
-            self.types[tile.typeIdentifier][tile.type],
-            (
-                tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed,
-                tile.rect.w,
-                tile.rect.h
+        if (tile.type == 0 and tile.typeIdentifier == 0):
+            pass
+        else:
+            pygame.draw.rect( 
+                self.gameSurface,
+                self.types[tile.typeIdentifier][tile.type],
+                (
+                    tile.rect.x - self.camera[0] * speed,
+                    tile.rect.y - self.camera[1] * speed,
+                    tile.rect.w,
+                    tile.rect.h
+                )
             )
-        )
 
     def handle_specific_tiles(self, layer_name, num, tile):
         if layer_name == 'layer_0':
@@ -322,12 +343,8 @@ class Game():
 
     def render_tiles(self):
         # sort layers numerically so draw order is correct
-        sorted_layers = sorted(
-            self.tiles.keys(),
-            key=lambda l: int(l.split("_")[1])
-        )
 
-        for layer_name in sorted_layers:
+        for layer_name in self.sorted_layers:
             layer_index = int(layer_name.split("_")[1])
             speed = self.layer_speeds[layer_index]
             tiles_list = self.tiles[layer_name]
@@ -360,16 +377,16 @@ class Game():
 
     def render_graphics(self, mx, my):
         self.window.fill((0,0,0))
-        self.gameSurface.fill((30, 30, 30))
+        self.gameSurface.fill((87, 130, 220))
         last_stack = self.ui_stack.copy()
         realmx = pygame.mouse.get_pos()[0]
         realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
             self.render_tiles()
-            self.darkness.begin()
-            self.darkness.apply(self.player_light)
-            self.darkness.end(self.gameSurface)
+            #self.darkness.begin()
+            #self.darkness.apply(self.player_light)
+            #self.darkness.end(self.gameSurface)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -437,10 +454,10 @@ class Game():
                 self.player.update(dt, keys, self.tiles, self.controller)
 
                 self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
-                self.camera[1] += ((self.player.y - self.gameHeight // 2) - self.camera[1]) * 0.1
+                self.camera[1] += ((self.player.y - self.gameHeight + 128) - self.camera[1]) * 0.1
 
-                self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
-                self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+                #self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
+                #self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
                 
                 self.render_graphics(mx, my)
 
@@ -452,8 +469,8 @@ class Game():
                 pygame.display.flip()
 
             elif self.state == "MainMenuState":
-                self.emitter.update(dt)
-                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                #self.emitter.update(dt)
+                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
                         self.state = "GameState"
@@ -465,8 +482,8 @@ class Game():
                 pygame.display.flip()
             
             elif self.state == "SettingState":
-                self.emitter.update(dt)
-                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                #self.emitter.update(dt)
+                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 for buttonName, button in self.buttons["SettingState"].items():
                     if buttonName == "backButton" and button.colliding:
                         self.emitter.config["color"] = [(95, 205, 228)]
@@ -477,8 +494,8 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('r')][0],
                             self.resolutions[buttonName.strip('r')][1]))
-                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('r')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('r')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
@@ -489,16 +506,19 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('d')][0],
                             self.resolutions[buttonName.strip('d')][1]))
-                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('d')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('d')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
                         self.scaleY = self.screenHeight / self.gameHeight
                 
+                self.render_graphics(mx, my)
+                pygame.display.flip()
+                
             elif self.state == "InGameState":
-                self.emitter.update(dt)
-                self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                #self.emitter.update(dt)
+                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 for buttonName, button in self.buttons["InGameState"].items():
                     button.update(self.window, False)
                     if buttonName == "continueButton" and button.colliding:

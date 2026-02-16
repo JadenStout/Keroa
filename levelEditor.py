@@ -88,7 +88,11 @@ tiles = {
 static_tiles = {}
 
 layer_speeds = {
-    -2: 1.0,
+    -6: 0.2,
+    -5: 0.5,
+    -4: 0.55,
+    -3: 0.6,
+    -2: 0.98,
     -1: 1.0,
     0: 1.0,
     1: 1.0,
@@ -99,7 +103,9 @@ layer_speeds = {
 extraTypeInfo = {
     0: {
         6: {
-            "idle": [[64, 128], 1, 0.12]
+            "idle": [[64, 128], 1, 0.12],
+            "closing": [[64, 128], 16, 0.2],
+            "closed": [[64, 128], 1, 0.12]
         },
         7: {
             "idle": [[64, 64], 1, 0.12],
@@ -126,7 +132,7 @@ types = {
         3: (150, 20, 20),
         4: (20, 20, 150),
         5: (78, 185, 101),
-        6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha()],
+        6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
     },
@@ -417,12 +423,18 @@ def new_tile(current_tile, tiles):
 
     layer_key = f"layer_{layer}"
     if image_type and not tile_exists(tiles, layer_key, posx, posy, type[0], type[1]):
+        if f'layer_{layer}' not in tiles:
+            tiles[f'layer_{layer}'] = []
         if type[0] == 1 and type[1] == 1:
             tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 7:
-            tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7])
+            tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7], 1)
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 0 and type[1] == 6:
+            tile = level.Door(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][6], 1)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:
@@ -499,7 +511,7 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, gameSurface.get_width(), gameSurface.get_height(), types, os.path.join(mapFolder, map_name))
+    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name))
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
             player.x, player.y = tile.rect.x, tile.rect.y
