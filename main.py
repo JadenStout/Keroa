@@ -451,7 +451,7 @@ class Game():
                         self.clicking = False
 
             if self.state == "GameState":
-                self.player.update(dt, keys, self.tiles, self.controller, self.camera)
+                self.player.update(dt, keys, self.tiles, self.controller)
 
                 self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
                 self.camera[1] += ((self.player.y - self.gameHeight + 128) - self.camera[1]) * 0.1
