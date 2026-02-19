@@ -267,7 +267,7 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
     
     # all layer variables
     tiles = {}
-    layer_cache = {} # stores static layers
+    #layer_cache = {} # stores static layers
     current_layer = None
 
     # opens the current map file
@@ -305,46 +305,46 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
                 tile.image_type = type in utils.image_types[typeIdentifier]
 
                 # if the tile is an image and not animated or not changing it is listed below (the lever and the door etc...)
-                if tile.image_type and tile.typeIdentifier == 0 and tile.type not in (6, 7):
-                    tile.static = True
+                #if tile.image_type and tile.typeIdentifier == 0 and tile.type not in (6, 7):
+                #    tile.static = True
 
             tiles[current_layer].append(tile)
 
     # adds new layers if not previously defined
-    static_tiles = {layer: [] for layer in tiles}
+    #static_tiles = {layer: [] for layer in tiles}
     
     # adds statically defined tiles into the new layers
     for layer in tiles:
-        for tile in tiles[layer]:
-            if tile.static:
-                static_tiles[layer].append(tile)
+        #for tile in tiles[layer]:
+            #if tile.static:
+                #static_tiles[layer].append(tile)
 
         # only adds tiles to the tiles list if it is not static (may be changed in future versions)
         tiles[layer] = [t for t in tiles[layer] if not t.static]
 
     # builds the layer_cache to have a surface and offset (due to tiles being off the map)
-    for layer in static_tiles:
-        if static_tiles[layer]:
-            surf, offset = utils.build_layer_surface(layer, static_tiles, types)
-            layer_cache[layer] = {
-                "surface": surf,
-                "offset": offset
-            }
+    #for layer in static_tiles:
+        #if static_tiles[layer]:
+            #surf, offset = utils.build_layer_surface(layer, static_tiles, types)
+            #layer_cache[layer] = {
+                #"surface": surf,
+                #"offset": offset
+            #}
 
-    return tiles, layer_cache, static_tiles
+    return tiles #, layer_cache, static_tiles
 
 # ----------------------------------------------------------- Helper function for saving levels -------
-def save_map(filename, tiles, static_tiles):
+def save_map(filename, tiles): # , static_tiles
     # creates a new map file in the map fodler
     with open(filename, "w") as f:
         # sorts each layer for rendering
         for layer in sorted(tiles.keys()):
             f.write(f"{layer}\n")
             # if the layer is not in the static tiles create a new one
-            if layer not in static_tiles:
-                static_tiles[layer] = []
+            #if layer not in static_tiles:
+                #static_tiles[layer] = []
             # loops through both the static_tiles and the regular tiles because we need to save both
-            for tile in static_tiles[layer] + tiles[layer]:
+            for tile in tiles[layer]:
                 # uploads the tiles attributes to the row
                 f.write(
                     f"{tile.rect.x},{tile.rect.y},"

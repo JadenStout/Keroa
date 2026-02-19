@@ -92,9 +92,16 @@ class Game():
             }
         }
 
-        for num in range(9, 48):
+        for num in range(9, 62):
             self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
-            self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+            if num == 48:
+                self.extraTypeInfo[0][num] = {"idle": [[462, 597], 1, 0.12]}
+            elif num == 49:
+                self.extraTypeInfo[0][num] = {"idle": [[694, 440], 1, 0.12]}
+            elif num == 50:
+                self.extraTypeInfo[0][num] = {"idle": [[1050, 588], 1, 0.12]}
+            else:
+                self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
             self.image_types[0].append(num)
 
         self.layer_speeds = {
@@ -117,7 +124,7 @@ class Game():
 
         self.blur_rect = pygame.Rect(0,0,self.gameWidth,self.gameHeight)
 
-        self.tiles, self.layer_cache, self.static_tiles = level.load_level(self.extraTypeInfo, self.types)
+        self.tiles = level.load_level(self.extraTypeInfo, self.types) #, self.layer_cache, self.static_tiles
 
         self.sorted_layers = sorted(
             self.tiles.keys(),
@@ -313,7 +320,8 @@ class Game():
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
                     tile.hit()
 
-    def handle_specific_tile_grahics(self, tile, speed):
+    def handle_specific_tile_graphics(self, tile, speed):
+        # print(f"({tile.type}, {tile.typeIdentifier})")
         if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit ----
             pygame.draw.rect(
                 self.gameSurface,
@@ -350,15 +358,15 @@ class Game():
             tiles_list = self.tiles[layer_name]
 
             # --- draw static cached layer ---
-            self.render_static_layer(layer_name, speed)
+            #self.render_static_layer(layer_name, speed)
 
             # --- draw dynamic tiles ---
             for num, tile in enumerate(tiles_list):
                 if not utils.tile_visible(tile, self.camera, speed, self.gameWidth, self.gameHeight):
                     continue
-
+                
                 self.handle_specific_tiles(layer_name, num, tile)
-                self.handle_specific_tile_grahics(tile, speed)
+                self.handle_specific_tile_graphics(tile, speed)
 
             # --- draw player exactly at layer 0 ---
             if layer_index == 0:
@@ -522,7 +530,6 @@ class Game():
                 for buttonName, button in self.buttons["InGameState"].items():
                     button.update(self.window, False)
                     if buttonName == "continueButton" and button.colliding:
-                        print("yes")
                         self.state = "GameState"
 
                 self.render_graphics(mx, my)

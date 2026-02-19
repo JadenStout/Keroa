@@ -87,12 +87,25 @@ tiles = {
 
 static_tiles = {}
 
+# layer_speeds = {
+#     -6: 0.2,
+#     -5: 0.5,
+#     -4: 0.55,
+#     -3: 0.6,
+#     -2: 0.98,
+#     -1: 1.0,
+#     0: 1.0,
+#     1: 1.0,
+#     2: 1.0,
+#     3: 1.35,
+# }
+
 layer_speeds = {
-    -6: 0.2,
-    -5: 0.5,
-    -4: 0.55,
-    -3: 0.6,
-    -2: 0.98,
+    -6: 1.0,
+    -5: 1.0,
+    -4: 1.0,
+    -3: 1.0,
+    -2: 1.0,
     -1: 1.0,
     0: 1.0,
     1: 1.0,
@@ -143,7 +156,7 @@ types = {
     }
 }
 
-for num in range(9,48):
+for num in range(9,62):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
 
@@ -319,7 +332,7 @@ def handle_tile_graphics():
         tiles_list = tiles[layer_name]
 
         # --- draw static cached layer first ---
-        render_static_layer(layer_name, speed)
+        #render_static_layer(layer_name, speed)
 
         # --- draw dynamic tiles ---
         for num, tile in enumerate(tiles_list):
@@ -360,7 +373,23 @@ def render_graphics(mx, my):
     elif not focusLayerSlider.state:
         speed = layer_speeds[layer]
         for tile in tiles[f'layer_{layer}']:
-            draw_tile_rect(tile, speed)
+            if (tile.type == 8 and tile.typeIdentifier == 0) and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit
+                pygame.draw.rect( 
+                    gameSurface,
+                    (255,255,255),
+                    (
+                        tile.rect.x - camera[0] * speed,
+                        tile.rect.y - camera[1] * speed,
+                        tile.rect.w,
+                        tile.rect.h
+                    )
+                )
+                tile.damaged = False
+            else:
+                if tile.image_type:
+                    draw_image_rect(tile, speed)
+                    return
+                draw_tile_rect(tile, speed)
         
         player.draw(gameSurface, camera)
 
@@ -384,20 +413,19 @@ def render_graphics(mx, my):
 # ------------------------------------------------------------------------------ selects a tile -------
 def select_tile(current_tile):
     selected_tile = None
-    for layer_name, tiles_list in tiles.items():
-        layer_index = int(layer_name.split('_')[1])
-        speed = layer_speeds[layer_index]
+    for tile in tiles[f"layer_{layer}"]:
+        speed = layer_speeds[layer]
 
         world_pos = (
             mx + camera[0] * speed,
             my + camera[1] * speed
         )
 
-        for tile in tiles_list:
-            if tile.rect.collidepoint(world_pos):
-                selected_tile = (layer_index, tile)
-                current_tile = []
-                break
+        if tile.rect.collidepoint(world_pos):
+            selected_tile = (layer, tile)
+            current_tile = []
+            break
+        
     return selected_tile, current_tile
 
 # -------------------------------------------- checks to see if a tile already exists at a spot -------
@@ -511,7 +539,7 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles, layer_cache, static_tiles = level.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name))
+    tiles = level.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name)) # , layer_cache, static_tiles
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
             player.x, player.y = tile.rect.x, tile.rect.y
@@ -519,7 +547,7 @@ def load_current_map(current_map_index, camera, player, tiles):
     camera = [0, 0]
     print(f"Loaded map: {map_name}")
     
-    return tiles, layer_cache, static_tiles
+    return tiles #, layer_cache, static_tiles
 
 while running:
     dt = clock.tick(60) / 1000
@@ -542,10 +570,10 @@ while running:
                 sys.exit()
             
             if event.key == pygame.K_RETURN:
-                level.save_map("maps/map.txt", tiles, static_tiles)
+                level.save_map("maps/map.txt", tiles) #, static_tiles
 
             if event.key == pygame.K_RSHIFT and map_files:
-                tiles, layer_cache, static_tiles = load_current_map(current_map_index, camera, player, tiles)
+                tiles = load_current_map(current_map_index, camera, player, tiles) #, layer_cache, static_tiles
 
             if event.key == pygame.K_BACKSPACE:
                 current_tile, selected_tile = del_tile(current_tile, selected_tile, tiles)
