@@ -64,6 +64,9 @@ class Player:
         self.wall_stick = False
         self.wall_normal = 0
         self.wall_pos = [0, 0]
+        self.boost_velocity = pygame.Vector2(0, 0)
+        self.boost_power = 1400   # was 600 (too weak)
+        self.boost_decay = 8.0    # used in dt formula
 
     def enter_wall_stick(self, normal):
         if self.on_ground:
@@ -136,7 +139,7 @@ class Player:
 
         return ui_stacked_items
 
-    def update(self, dt, keys, tiles, controller):
+    def update(self, dt, keys, tiles, controller, mouse, camera):
         if self.debug:
             self.velocity.xy = (0, 0)
 
@@ -164,27 +167,51 @@ class Player:
             return
         
         if self.wall_stick:
-            self.velocity.xy = (0, 0)       # stop movement
-            self.on_ground = False           # not on ground
+            self.velocity.xy = (0, 0)  # stop movement while stuck
+            self.on_ground = False
 
             # face away from wall
             self.facing_right = self.wall_normal < 0
 
+            # snap vertically to tile grid (your existing logic)
             self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2
             if self.rect.top < self.wall_pos[0]:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 + 64
             if self.rect.bottom > self.wall_pos[1]:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
+            # --- MOUSE BOOST LOGIC ---
             if self.left_clicked():
+                # Convert mouse (screen/game space) to world space
+                mouse_world_x = mouse[0] + camera[0]
+                mouse_world_y = mouse[1] + camera[1]
+
+                # Player center in world space
+                player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
+
+                # Direction from player to mouse
+                direction = pygame.Vector2(mouse_world_x, mouse_world_y) - player_center
+
+                # Prevent zero-length vector crash
+                if direction.length_squared() > 0:
+                    direction = direction.normalize()
+                else:
+                    direction = pygame.Vector2(0, -1)
+
+                self.boost_velocity = direction * self.boost_power
+                self.boost_velocity.y *= 0.9
+                self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
+                self.boost_velocity.y = 0
+
+                # Exit wall stick so physics resumes
                 self.wall_stick = False
-            
+
             self.current_animation = "onWall"
             self.update_animation()
             return
 
         self.velocity.x = 0
-
+        
         if controller == None:
             if keys[pygame.K_a]:
                 self.velocity.x -= self.speed
@@ -257,7 +284,26 @@ class Player:
                     if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
                     if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
             else:
-                self.attackRect = None
+                self.attackRect = None 
+
+        # Apply boost as extra velocity
+        self.velocity += self.boost_velocity
+
+        # Time-based decay (frame rate independent)
+        decay = 8.0  # tweak: 6–12 is good
+
+        self.boost_velocity.x -= self.boost_velocity.x * decay * dt
+        self.boost_velocity.y -= self.boost_velocity.y * decay * dt
+
+        # Snap to zero to prevent tiny drift
+        if abs(self.boost_velocity.x) < 5:
+            self.boost_velocity.x = 0
+        if abs(self.boost_velocity.y) < 5:
+            self.boost_velocity.y = 0
+
+        # Reset boost when grounded (optional but good feel)
+        if self.on_ground:
+            self.boost_velocity.xy = (0, 0)
 
         self.velocity.y += self.gravity * dt
         if self.velocity.y > 2000:
