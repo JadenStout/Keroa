@@ -47,7 +47,6 @@ class Game():
             1: [0, 1]
         }
 
-
         self.extraTypeInfo = {
             0: {
                 6: {
