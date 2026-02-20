@@ -61,6 +61,18 @@ class Player:
             }
         )
 
+        self.wall_stick = False
+        self.wall_normal = 0
+        self.wall_pos = [0, 0]
+
+    def enter_wall_stick(self, normal):
+        if self.on_ground:
+            return
+        
+        self.wall_stick = True
+        self.wall_normal = normal
+        self.velocity.xy = (0,0)
+
     def equip_weapon(self, name):
         self.weapon = name
         self.weapon_image = pygame.image.load(utils.resource_path(f"assets\weapons\{self.weapon}.png")).convert_alpha()
@@ -148,6 +160,26 @@ class Player:
             else:
                 self.current_animation = "running"
 
+            self.update_animation()
+            return
+        
+        if self.wall_stick:
+            self.velocity.xy = (0, 0)       # stop movement
+            self.on_ground = False           # not on ground
+
+            # face away from wall
+            self.facing_right = self.wall_normal < 0
+
+            self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2
+            if self.rect.top < self.wall_pos[0]:
+                self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 + 64
+            if self.rect.bottom > self.wall_pos[1]:
+                self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
+
+            if self.left_clicked():
+                self.wall_stick = False
+            
+            self.current_animation = "onWall"
             self.update_animation()
             return
 
@@ -259,8 +291,12 @@ class Player:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.x > 0:
                     self.rect.right = tile.rect.left
+                    self.wall_pos = [tile.rect.top, tile.rect.bottom]
+                    self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
+                    self.wall_pos = [tile.rect.top, tile.rect.bottom]
+                    self.enter_wall_stick(-1)
                 self.x = self.rect.x
 
         self.y += self.velocity.y * dt
@@ -312,8 +348,9 @@ class Player:
             if self.weapon_frame_index == 5:
                 self.weapon_frame_index = None      
         else:
-            weapon = self.weapon_image if not self.facing_right else pygame.transform.flip(self.weapon_image, True, False)
-            surf.blit(weapon, (self.rect.x - camera[0], self.rect.y - camera[1]))
+            if not self.wall_stick:
+                weapon = self.weapon_image if not self.facing_right else pygame.transform.flip(self.weapon_image, True, False)
+                surf.blit(weapon, (self.rect.x - camera[0], self.rect.y - camera[1]))
         
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 

@@ -349,7 +349,7 @@ class Game():
                 (offset[0] -self.camera[0] * speed,
                 offset[1] -self.camera[1] * speed))
 
-    def render_tiles(self):
+    def render_tiles(self, mpos):
         # sort layers numerically so draw order is correct
 
         for layer_name in self.sorted_layers:
@@ -391,14 +391,14 @@ class Game():
         realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
-            self.render_tiles()
+            self.render_tiles((mx, my))
             #self.darkness.begin()
             #self.darkness.apply(self.player_light)
             #self.darkness.end(self.gameSurface)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
-
+            
             utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
 
         elif self.state == "MainMenuState":
