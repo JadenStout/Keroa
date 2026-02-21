@@ -116,12 +116,12 @@ class Door(Tile):
         self.frameIndex += frameSpeed
         if self.frameIndex >= frameCount: # when the animation is done it does not loop
             if self.currentAnimation == "closing":
+                self.collideable = not self.collideable
                 self.currentAnimation = "closed"
             self.frameIndex = 0
     
     # this is a helper function that just makes the block have no collision
     def open(self):
-        self.collideable = not self.collideable
         self.frameIndex = 0
         self.currentAnimation = "closing"
 

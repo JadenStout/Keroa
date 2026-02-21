@@ -620,7 +620,7 @@ while running:
         if event.type == pygame.MOUSEBUTTONUP:
             clicking = False
 
-    player.update(dt, keys, tiles, controller)
+    player.update(dt, keys, tiles, controller, (mx, my), camera)
 
     camera[0] += ((player.x - gameWidth  // 2) - camera[0]) * 0.1
     camera[1] += ((player.y - gameHeight // 2) - camera[1]) * 0.1

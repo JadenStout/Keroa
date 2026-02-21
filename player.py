@@ -65,7 +65,7 @@ class Player:
         self.wall_normal = 0
         self.wall_pos = [0, 0]
         self.boost_velocity = pygame.Vector2(0, 0)
-        self.boost_power = 1400   # was 600 (too weak)
+        self.boost_power = 1000   # was 600 (too weak)
         self.boost_decay = 8.0    # used in dt formula
 
     def enter_wall_stick(self, normal):
@@ -198,10 +198,16 @@ class Player:
                 else:
                     direction = pygame.Vector2(0, -1)
 
-                self.boost_velocity = direction * self.boost_power
-                self.boost_velocity.y *= 0.9
-                self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
-                self.boost_velocity.y = 0
+                if self.facing_right and mouse_world_x > player_center.x:
+                    self.boost_velocity = direction * self.boost_power
+                    self.boost_velocity.y *= 0.9
+                    self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
+                    self.boost_velocity.y = 0
+                if not self.facing_right and mouse_world_x < player_center.x:
+                    self.boost_velocity = direction * self.boost_power
+                    self.boost_velocity.y *= 0.9
+                    self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
+                    self.boost_velocity.y = 0
 
                 # Exit wall stick so physics resumes
                 self.wall_stick = False
@@ -292,7 +298,7 @@ class Player:
         # Time-based decay (frame rate independent)
         decay = 8.0  # tweak: 6–12 is good
 
-        self.boost_velocity.x -= self.boost_velocity.x * decay * dt
+        self.boost_velocity.x -= self.boost_velocity.x * (2) * dt
         self.boost_velocity.y -= self.boost_velocity.y * decay * dt
 
         # Snap to zero to prevent tiny drift
