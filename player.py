@@ -1,6 +1,40 @@
 import pygame
 import utils
 
+class Item:
+    def __init__(self, itemInfo):
+        self.name = itemInfo[0]
+        self.animations = itemInfo[1]
+        self.offset = itemInfo[2]
+        self.count = 0
+        self.frameIndex = 0
+        self.currentAnimation = "idle"
+        self.rectEquipped = pygame.Rect(self.itemInfo[3].x, self.itemInfo[3].y, self.itemInfo[3].w, self.itemInfo[3].h)
+        self.rectIcon = pygame.Rect(self.itemInfo[4].x, self.itemInfo[4].y, self.itemInfo[4].w, self.itemInfo[4].h)
+
+    def update_animation(self):
+        info = self.animations[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
+
+    def update(self):
+        self.update_animation
+
+    def renderEquipped(self, surf, camera, flipped):
+        frameList = self.animations[self.current_animation]
+        frame = frameList[int(self.frame_index)]
+
+        frameDraw = frame if not flipped else pygame.transform.flip(frame, True, False)
+
+        surf.blit(frameDraw, (self.rectEquipped.x - camera[0], self.rectEquipped.y - camera[1]))
+
+    def renderIcon(self, surf, camera):
+        surf.blit(self.animations["icon"][0], (self.rectIcon.x - camera[0], self.rectIcon.y - camera[1]))
+
 # ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
     def __init__(self, pos, size, sprite_sheet, health_sheet):
@@ -50,10 +84,6 @@ class Player:
         self.upAttack = None
         self.attackSize = 128
 
-        self.weapon = "BigSword"
-        self.weapon_image = None
-        self.weapon_frame_index = None
-        self.equip_weapon(self.weapon)
         self.attackAnimations = utils.get_sprites(
             pygame.image.load(utils.resource_path(f"assets\weaponSlash.png")).convert_alpha(),
             {
@@ -68,6 +98,11 @@ class Player:
         self.boost_power = 1000   # was 600 (too weak)
         self.boost_decay = 8.0    # used in dt formula
 
+        self.inventory = {
+            "active slot": 0,
+            "secondary slot": 0 
+        }
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -75,10 +110,6 @@ class Player:
         self.wall_stick = True
         self.wall_normal = normal
         self.velocity.xy = (0,0)
-
-    def equip_weapon(self, name):
-        self.weapon = name
-        self.weapon_image = pygame.image.load(utils.resource_path(f"assets\weapons\{self.weapon}.png")).convert_alpha()
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -399,10 +430,6 @@ class Player:
 
             if self.weapon_frame_index == 5:
                 self.weapon_frame_index = None      
-        else:
-            if not self.wall_stick:
-                weapon = self.weapon_image if not self.facing_right else pygame.transform.flip(self.weapon_image, True, False)
-                surf.blit(weapon, (self.rect.x - camera[0], self.rect.y - camera[1]))
         
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
