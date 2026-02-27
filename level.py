@@ -299,6 +299,8 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
             elif typeIdentifier == 0 and type == 6: # 0, 7 is the Lever type and a block
                 tile = Door(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
+            elif typeIdentifier == 1 and type == 0:
+                tile.visible = False
 
             else: # any non custom tiles are made below
                 tile = Tile(x, y, w, h, type, typeIdentifier, scale)

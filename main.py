@@ -134,8 +134,8 @@ class Game():
             if tile.type == 0 and tile.typeIdentifier == 1:
                 self.player.x, self.player.y = tile.rect.x, tile.rect.y
 
-        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
 
         '''
         there is the MainMenuState
@@ -391,9 +391,9 @@ class Game():
 
         if self.state == "GameState":
             self.render_tiles((mx, my))
-            #self.darkness.begin()
-            #self.darkness.apply(self.player_light)
-            #self.darkness.end(self.gameSurface)
+            self.darkness.begin()
+            self.darkness.apply(self.player_light)
+            self.darkness.end(self.gameSurface)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -461,10 +461,10 @@ class Game():
                 self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
 
                 self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
-                self.camera[1] += ((self.player.y - self.gameHeight + 128) - self.camera[1]) * 0.1
+                self.camera[1] += ((self.player.y - self.gameHeight + 256) - self.camera[1]) * 0.5
 
-                #self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
-                #self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+                self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
+                self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
                 
                 self.render_graphics(mx, my)
 
@@ -501,8 +501,8 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('r')][0],
                             self.resolutions[buttonName.strip('r')][1]))
-                        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('r')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('r')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
@@ -513,8 +513,8 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('d')][0],
                             self.resolutions[buttonName.strip('d')][1]))
-                        #self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        #self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('d')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('d')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth

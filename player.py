@@ -52,7 +52,7 @@ class Player:
         self.facing_right = True
         self.layer = 0
 
-        self.health = 3
+        self.health = 0
 
         # frame size, length, speed
         self.animations_info = {
@@ -60,6 +60,7 @@ class Player:
             "running": [[64,64],10,0.12],
             "jumping": [[64,64],4,0.17],
             "onWall": [[64,64],1,0.12],
+            "respawn": [[64, 64], 23, 0.25],
         }
         
         self.health_info = {
@@ -68,9 +69,12 @@ class Player:
         }
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
+        self.animations["dead"] = [self.animations["respawn"][0]]
+        self.animations_info["dead"] = [[64,64], 1, 0.12]
+        self.startDelay = 200 # - may be removed later for a tutorial completion? Or beggining story
         self.hearts = utils.get_sprites(health_sheet, self.health_info)
         
-        self.current_animation = "idle"
+        self.current_animation = "dead"
         self.frame_index = 0
 
         self.debug = False
@@ -83,6 +87,7 @@ class Player:
         self.attackCooldownMax = 30
         self.upAttack = None
         self.attackSize = 128
+        self.weapon_frame_index = 0
 
         self.attackAnimations = utils.get_sprites(
             pygame.image.load(utils.resource_path(f"assets\weaponSlash.png")).convert_alpha(),
@@ -116,17 +121,31 @@ class Player:
         frame_speed = info[2]
         frame_count = info[1]
 
+        if self.current_animation == "dead":
+            if self.startDelay > 0:
+                self.startDelay -= 1
+            elif self.startDelay == 0:
+                self.current_animation = "respawn"
+                self.frame_index = 0
+                self.startDelay -= 1
+                self.health = 1
+
         self.frame_index += frame_speed
         if self.frame_index >= frame_count:
+            if self.current_animation == "respawn":
+                self.current_animation = "idle"
             self.frame_index = 0
 
     def set_animation(self):
-        if not self.on_ground:
-            self.current_animation = "jumping"
-        elif self.velocity.x == 0:
-            self.current_animation = "idle"
-        else:
-            self.current_animation = "running"
+        if self.health == 0:
+            self.current_animation = "dead"
+        elif not self.current_animation == "respawn":
+            if not self.on_ground:
+                self.current_animation = "jumping"
+            elif self.velocity.x == 0:
+                self.current_animation = "idle"
+            else:
+                self.current_animation = "running"
 
     def left_clicked(self):
         pressed = pygame.mouse.get_pressed()[0]
@@ -250,34 +269,35 @@ class Player:
         self.velocity.x = 0
         
         if controller == None:
-            if keys[pygame.K_a]:
-                self.velocity.x -= self.speed
-                self.facing_right = False
-            if keys[pygame.K_d]:
-                self.velocity.x += self.speed
-                self.facing_right = True
+            if self.current_animation != "respawn" and self.current_animation != "dead":
+                if keys[pygame.K_a]:
+                    self.velocity.x -= self.speed
+                    self.facing_right = False
+                if keys[pygame.K_d]:
+                    self.velocity.x += self.speed
+                    self.facing_right = True
 
-            if keys[pygame.K_s]:
-                self.upAttack = False
-            elif keys[pygame.K_w]:
-                self.upAttack = True
-            else:
-                self.upAttack = None
-            
-            if keys[pygame.K_SPACE] and self.on_ground:
-                self.velocity.y = -self.jump_power
-                self.on_ground = False
-
-            if self.left_clicked() and self.attackCooldown == self.attackCooldownMax:
-                self.attackCooldown = 0
-                if self.upAttack != None:
-                    if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
-                    if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                if keys[pygame.K_s]:
+                    self.upAttack = False
+                elif keys[pygame.K_w]:
+                    self.upAttack = True
                 else:
-                    if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
-                    if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
-            else:
-                self.attackRect = None
+                    self.upAttack = None
+                
+                if keys[pygame.K_SPACE] and self.on_ground:
+                    self.velocity.y = -self.jump_power
+                    self.on_ground = False
+
+                if self.left_clicked() and self.attackCooldown == self.attackCooldownMax:
+                    self.attackCooldown = 0
+                    if self.upAttack != None:
+                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                    else:
+                        if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+                else:
+                    self.attackRect = None
         else:
             jump_down = controller.get_button(0)
             jump_pressed = jump_down and not self.jumpWasDown
@@ -345,7 +365,7 @@ class Player:
         self.velocity.y += self.gravity * dt
         if self.velocity.y > 2000:
             self.velocity.y = 2000
-
+        
         self.move(dt, tiles)
 
         self.set_animation()
