@@ -246,7 +246,10 @@ class Player:
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
 
                 # Direction from player to mouse
-                direction = pygame.Vector2(mouse_world_x, mouse_world_y) - player_center
+                if self.facing_right:
+                    direction = pygame.Vector2(player_center.x + 128, player_center.y - 256) - player_center
+                else:
+                    direction = pygame.Vector2(player_center.x - 128, player_center.y - 256) - player_center
 
                 # Prevent zero-length vector crash
                 if direction.length_squared() > 0:
@@ -254,16 +257,11 @@ class Player:
                 else:
                     direction = pygame.Vector2(0, -1)
 
-                if self.facing_right and mouse_world_x > player_center.x:
-                    self.boost_velocity = direction * self.boost_power
-                    self.boost_velocity.y *= 0.9
-                    self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
-                    self.boost_velocity.y = 0
-                if not self.facing_right and mouse_world_x < player_center.x:
-                    self.boost_velocity = direction * self.boost_power
-                    self.boost_velocity.y *= 0.9
-                    self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
-                    self.boost_velocity.y = 0
+                self.boost_velocity = direction * self.boost_power
+                self.boost_velocity.x = 0.1
+                self.boost_velocity.y *= 0.9
+                self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
+                self.boost_velocity.y = 0
 
                 # Exit wall stick so physics resumes
                 self.wall_stick = False

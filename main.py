@@ -135,9 +135,10 @@ class Game():
                 self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
                 self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
 
-        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+        self.darkness_level = 180
+        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
         self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
-        self.lightingEnabled = False
+        self.lightingEnabled = True
 
         '''
         there is the MainMenuState
@@ -401,9 +402,6 @@ class Game():
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
-            
-            if self.player.current_animation != "dead" and self.player.current_animation != "respawn":
-                utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
 
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
@@ -509,7 +507,7 @@ class Game():
                             (self.resolutions[buttonName.strip('r')][0],
                             self.resolutions[buttonName.strip('r')][1]))
                         if self.lightingEnabled:
-                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
                             self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('r')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('r')][1]
@@ -522,7 +520,7 @@ class Game():
                             (self.resolutions[buttonName.strip('d')][0],
                             self.resolutions[buttonName.strip('d')][1]))
                         if self.lightingEnabled:
-                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
                             self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('d')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('d')][1]
