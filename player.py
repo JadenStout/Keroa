@@ -194,7 +194,6 @@ class Player:
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
 
-
     def update(self, dt, keys, tiles, controller, mouse, camera):
         if self.debug:
             self.velocity.xy = (0, 0)
@@ -237,10 +236,7 @@ class Player:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
             # --- MOUSE BOOST LOGIC ---
-            if self.left_clicked():
-                # Convert mouse (screen/game space) to world space
-                mouse_world_x = mouse[0] + camera[0]
-                mouse_world_y = mouse[1] + camera[1]
+            if keys[pygame.K_SPACE] or controller.get_button(0):
 
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
@@ -303,49 +299,50 @@ class Player:
                 else:
                     self.attackRect = None
         else:
-            jump_down = controller.get_button(0)
-            jump_pressed = jump_down and not self.jumpWasDown
-            self.jumpWasDown = jump_down
+            if self.current_animation != "respawn" and self.current_animation != "dead":
+                jump_down = controller.get_button(0)
+                jump_pressed = jump_down and not self.jumpWasDown
+                self.jumpWasDown = jump_down
 
-            if jump_pressed and self.on_ground:
-                self.velocity.y = -self.jump_power
-                self.on_ground = False
+                if jump_pressed and self.on_ground:
+                    self.velocity.y = -self.jump_power
+                    self.on_ground = False
 
-            axisX = controller.get_axis(0)
-            deadzoneX = 0.2
-            deadzoneY = 0.5
+                axisX = controller.get_axis(0)
+                deadzoneX = 0.2
+                deadzoneY = 0.5
 
-            if abs(axisX) < deadzoneX:
-                self.velocity.x = 0
-            else:
-                self.velocity.x = axisX * self.speed
-
-                if axisX < 0:
-                    self.facing_right = False
+                if abs(axisX) < deadzoneX:
+                    self.velocity.x = 0
                 else:
-                    self.facing_right = True
+                    self.velocity.x = axisX * self.speed
 
-            axisY = controller.get_axis(1)
+                    if axisX < 0:
+                        self.facing_right = False
+                    else:
+                        self.facing_right = True
 
-            if abs(axisY) > deadzoneY:
-                if axisY > 0:
-                    self.upAttack = False
-                elif axisY < 0:
-                    self.upAttack = True
-            else:
-                self.upAttack = None
+                axisY = controller.get_axis(1)
 
-            if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax:
-                controller.rumble(10, 20, 100)
-                self.attackCooldown = 0
-                if self.upAttack != None:
-                    if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
-                    if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                if abs(axisY) > deadzoneY:
+                    if axisY > 0:
+                        self.upAttack = False
+                    elif axisY < 0:
+                        self.upAttack = True
                 else:
-                    if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
-                    if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
-            else:
-                self.attackRect = None 
+                    self.upAttack = None
+
+                if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax:
+                    controller.rumble(10, 20, 100)
+                    self.attackCooldown = 0
+                    if self.upAttack != None:
+                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                    else:
+                        if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+                else:
+                    self.attackRect = None 
 
         # Apply boost as extra velocity
         self.velocity += self.boost_velocity

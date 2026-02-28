@@ -41,19 +41,56 @@ class Button:
         self.colliding = False
         self.scale = scale
         self.transparent = transparent
+        self.selected = False
+
+        # --- Controller delay system ---
+        self.controller_disabled = False
+        self.controller_disable_timer = 0
 
         self.font = pygame.font.Font(None, 64)
         self.text = self.font.render(text, True, (255,255,255))
 
-    def update(self, surface, draw):
+    # ---------------------------------------------------------
+    # Call this to disable controller collision for X frames
+    # ---------------------------------------------------------
+    def disable_controller_collision(self, delay):
+        self.controller_disabled = True
+        self.controller_disable_timer = delay
+
+    def update(self, surface, draw, controllerBool, controller):
         self.mpos = pygame.mouse.get_pos()
         self.clicking = pygame.mouse.get_just_pressed()
         self.rect = pygame.Rect(self.x, self.y, self.w, self.h)
-        
-        if self.rect.collidepoint((self.mpos[0], self.mpos[1])) and self.clicking[0]:
-            self.colliding = True
-        else:
-            self.colliding = False
+
+        # ------------------------------
+        # Handle controller delay timer
+        # ------------------------------
+        if self.controller_disabled:
+            self.controller_disable_timer -= 1
+            if self.controller_disable_timer <= 0:
+                self.controller_disabled = False
+
+        # ------------------------------
+        # Mouse Input
+        # ------------------------------
+        if not controllerBool:
+            if self.rect.collidepoint(self.mpos) and self.clicking[0]:
+                self.colliding = True
+            else:
+                self.colliding = False
+
+        # ------------------------------
+        # Controller Input
+        # ------------------------------
+        if controllerBool:
+            if not self.controller_disabled:
+                pressed = controller.get_button(0)
+                if pressed and self.selected:
+                    self.colliding = True
+                else:
+                    self.colliding = False
+            else:
+                self.colliding = False
 
         if draw:
             self.render(surface)
@@ -61,10 +98,23 @@ class Button:
     def render_text(self, surface):
         surface.blit(self.text,
             (self.rect.centerx - self.text.get_width()/2,
-            self.rect.centery - self.text.get_height()/2))
+             self.rect.centery - self.text.get_height()/2))
 
     def render(self, surface):
         if self.transparent:
+            if self.selected:
+                start_pos = (
+                    self.rect.centerx - self.text.get_width()/2,
+                    self.rect.centery - self.text.get_height()/2 + self.text.get_height() + 3
+                )
+
+                end_pos = (
+                    start_pos[0] + self.text.get_width(),
+                    start_pos[1]
+                )
+
+                pygame.draw.line(surface, (255,255,255), start_pos, end_pos)
+
             self.render_text(surface)
         else:
             pygame.draw.rect(surface, self.color, self.rect, border_radius=10)

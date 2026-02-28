@@ -8,6 +8,10 @@ class Game():
         pygame.joystick.init()
 
         self.controller = utils.test_for_controller()
+        self.selectionIndex = 0
+        self.axisReady = False
+        self.maxButtons = 0
+        self.controllerDelay = 0
 
         self.resolutions = {
             "1080x640": (1080, 640),
@@ -158,6 +162,7 @@ class Game():
                     (self.window.get_width() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
                     self.window.get_height() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
             },
+            
             "SettingState": {
                 "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)),
                     (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255)).get_width()/2,
@@ -184,6 +189,13 @@ class Game():
                     (120, 40),
                     (100,100,100),
                     "Settings",
+                    (1, 1), True),
+                
+                "quitButton": utils.Button(
+                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 100),
+                    (120, 40),
+                    (100,100,100),
+                    "Quit Game",
                     (1, 1), True)
             },
 
@@ -257,11 +269,16 @@ class Game():
                     (1, 1), True),
             },
             
-            "InGameState" : {
+            "InGameStateSettings" : {
                 "continueButton": utils.Button(
                 (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
                 (200, 50), (143, 245, 180),
                 "Continue",
+                (1, 1), True),
+                "exitButton": utils.Button(
+                (self.window.get_width()/2 - 100, self.window.get_height()/2 + 40),
+                (200, 50), (143, 245, 180),
+                "Exit to Menu",
                 (1, 1), True),
             },
         }
@@ -405,8 +422,17 @@ class Game():
 
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
-            for buttonName, button in self.buttons["MainMenuState"].items():
-                button.update(self.window, True)
+            for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -416,8 +442,17 @@ class Game():
         
         elif self.state == "SettingState":
             self.emitter.draw(self.window)
-            for buttonName, button in self.buttons["SettingState"].items():
-                button.update(self.window, True)
+            for index, (buttonName, button) in enumerate(self.buttons["SettingState"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -425,10 +460,19 @@ class Game():
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
             self.draw_text(self.state)
         
-        elif self.state == "InGameState":
+        elif self.state == "InGameStateSettings":
             self.emitter.draw(self.window)
-            for buttonName, button in self.buttons["InGameState"].items():
-                button.update(self.window, True)
+            for index, (buttonName, button) in enumerate(self.buttons["InGameStateSettings"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
@@ -436,11 +480,28 @@ class Game():
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
             self.draw_text(self.state)
 
+    def update_controller_selection(self):
+        axis = self.controller.get_axis(1)
+        deadzone = 0.3
+        if axis > deadzone and self.axisReady and self.selectionIndex < self.maxButtons:
+            self.selectionIndex += 1
+            self.axisReady = False
+        elif axis < -deadzone and self.selectionIndex > 0 and self.axisReady:
+            self.selectionIndex -= 1
+            self.axisReady = False
+        elif -deadzone < axis < deadzone:
+            self.axisReady = True
+
     def update(self):
         while self.running:
             dt = self.clock.tick(60) / 1000
             keys = pygame.key.get_pressed()
             mx, my = self.get_game_mouse_pos()
+
+            if self.controller != None:
+                self.update_controller_selection()
+                if self.controllerDelay > 0:
+                    self.controllerDelay -= 1
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -449,7 +510,7 @@ class Game():
 
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        self.state = "InGameState"
+                        self.state = "InGameStateSettings"
                     if event.key == pygame.K_BACKSPACE:
                         pygame.quit()
                         sys.exit()
@@ -483,12 +544,15 @@ class Game():
             elif self.state == "MainMenuState":
                 #self.emitter.update(dt)
                 #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                self.maxButtons = len(self.buttons["MainMenuState"])
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
                         self.state = "GameState"
                     if buttonName == "settingsButton" and button.colliding:
                         self.emitter.config["color"] = [(106, 190, 48), (55, 148, 110)]
                         self.state = "SettingState"
+                    if buttonName == "quitButton" and button.colliding:
+                        self.running = False
 
                 self.render_graphics(mx, my)
                 pygame.display.flip()
@@ -496,10 +560,13 @@ class Game():
             elif self.state == "SettingState":
                 #self.emitter.update(dt)
                 #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
+                self.maxButtons = len(self.buttons["SettingState"])
                 for buttonName, button in self.buttons["SettingState"].items():
                     if buttonName == "backButton" and button.colliding:
                         self.emitter.config["color"] = [(95, 205, 228)]
                         self.state = "MainMenuState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
                     if buttonName[-1] == 'r' and button.colliding:
                         self.currentResolution = buttonName.strip('r')
                         self.gameSurface = pygame.transform.scale(
@@ -530,13 +597,25 @@ class Game():
                 self.render_graphics(mx, my)
                 pygame.display.flip()
                 
-            elif self.state == "InGameState":
+            elif self.state == "InGameStateSettings":
                 #self.emitter.update(dt)
                 #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
-                for buttonName, button in self.buttons["InGameState"].items():
-                    button.update(self.window, False)
+                self.maxButtons = len(self.buttons["InGameStateSettings"])
+                for index, (buttonName, button) in enumerate(self.buttons["InGameStateSettings"].items()):
+                    if self.controller == None:
+                        button.update(self.window, True, False, self.controller)
+                    else:
+                        if index == int(self.selectionIndex):
+                            button.selected = True
+                        else:
+                            button.selected = False
+                        button.update(self.window, True, True, self.controller)
                     if buttonName == "continueButton" and button.colliding:
                         self.state = "GameState"
+                    if buttonName == "exitButton" and button.colliding:
+                        self.state = "MainMenuState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
 
                 self.render_graphics(mx, my)
                 pygame.display.flip()
