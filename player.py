@@ -37,7 +37,7 @@ class Item:
 
 # ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
-    def __init__(self, pos, size, sprite_sheet, health_sheet):
+    def __init__(self, pos, size, sprite_sheet, health_sheet, window_size):
         self.x, self.y = pos
         self.width, self.height = size
 
@@ -64,8 +64,8 @@ class Player:
         }
         
         self.health_info = {
-            "alive": [[32,39], 1, 0.12],
-            "dead": [[32,39], 1, 0.12],
+            "alive": [[115, 110], 1, 0.12],
+            "dead": [[115, 110], 1, 0.12],
         }
 
         self.animations = utils.get_sprites(sprite_sheet, self.animations_info)
@@ -108,6 +108,15 @@ class Player:
             "secondary slot": 0 
         }
 
+        self.spacing = 150
+        self.maxHealth = 3
+        self.window_size = window_size
+
+        self.health_images = []
+        for i in range(self.maxHealth):
+            heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
+            self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -134,6 +143,7 @@ class Player:
         if self.frame_index >= frame_count:
             if self.current_animation == "respawn":
                 self.current_animation = "idle"
+                self.update_health()
             self.frame_index = 0
 
     def set_animation(self):
@@ -173,21 +183,17 @@ class Player:
 
         return False
 
-    def draw_health(self):
-        start_x = 200*2
-        start_y = 20
-        spacing = 48*2
+    def draw_health(self, surf):
+        for heart in self.health_images:
+            surf.blit(heart[0], heart[1])
+        pass
 
-        max_health = 5
-
-        ui_stacked_items = {}
-
-        for i in range(max_health):
+    def update_health(self):
+        self.health_images = []
+        for i in range(self.maxHealth):
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
-            scaled_heart_image = pygame.transform.scale(heart_image, (32*2, 39*2))
-            ui_stacked_items[i] = [scaled_heart_image, (start_x - i * spacing, start_y)]
+            self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
 
-        return ui_stacked_items
 
     def update(self, dt, keys, tiles, controller, mouse, camera):
         if self.debug:
@@ -455,6 +461,8 @@ class Player:
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
+        if self.current_animation == "respawn" or self.current_animation == "dead":
+            self.weapon_frame_index = None
         if self.weapon_frame_index != None and self.weapon_frame_index <= 5:
             if not self.facing_right:
                 surf.blit(pygame.transform.flip(self.attackAnimations["SlashBasic"][int(self.weapon_frame_index)], False, False), (self.rect.x - camera[0] - 58, self.rect.y - camera[1] + 17))
@@ -464,4 +472,4 @@ class Player:
         if self.attackRect:
             self.weapon_frame_index = 0
 
-        return  self.draw_health()
+        return  {}

@@ -46,7 +46,7 @@ layerToTileHeader = debugFont.render('-Tile | Layer-', False, (255,255,255))
 # ---------------------------------------------------------------------------- player variables -------
 playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
-player = Player((200, 200), (64, 64), playerSpriteSheet, healthSheet)
+player = Player((200, 200), (64, 64), playerSpriteSheet, healthSheet, [screenWidth, screenHeight])
 player.debug = True
 playerSpawnPoint = [0,0]
 

@@ -17,7 +17,7 @@ class Game():
             "1920x1080": (1920, 1080),
         }
 
-        self.currentResolution = "1280x720"
+        self.currentResolution = "1080x640"
 
         self.screenWidth, self.screenHeight = (1920, 1080)
 
@@ -31,13 +31,13 @@ class Game():
         self.clock = pygame.time.Clock()
         pygame.mouse.set_visible(False)
         self.clicking = False
-
+        
         self.scaleX = self.screenWidth  / self.gameWidth
         self.scaleY = self.screenHeight / self.gameHeight
 
         self.playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
         self.healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
-        self.player = Player((200, 200), (64, 64), self.playerSpriteSheet, self.healthSheet)
+        self.player = Player((200, 200), (64, 64), self.playerSpriteSheet, self.healthSheet, [self.screenWidth, self.screenHeight])
 
         self.camera = [0, 0]
         self.running = True
@@ -132,10 +132,12 @@ class Game():
 
         for tile in self.tiles['layer_0']:
             if tile.type == 0 and tile.typeIdentifier == 1:
-                self.player.x, self.player.y = tile.rect.x, tile.rect.y
+                self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
+                self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
 
         self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
         self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+        self.lightingEnabled = False
 
         '''
         there is the MainMenuState
@@ -270,23 +272,24 @@ class Game():
         return mx / self.scaleX, my / self.scaleY
 
     def draw_image_rect(self, tile, speed):
-        if (tile.type == 1 and tile.typeIdentifier == 1):
-            tile.update(self.gameSurface, self.camera)
-            self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
-        elif (tile.type == 7 and tile.typeIdentifier == 0):
-            tile.update()
-            self.gameSurface.blit(tile.frame,
-                (tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed))
-        elif (tile.type == 6 and tile.typeIdentifier == 0):
-            tile.update()
-            self.gameSurface.blit(tile.frame,
-                (tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed))
-        else:
-            self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
-                (tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed))
+        if tile.visible:
+            if (tile.type == 1 and tile.typeIdentifier == 1):
+                tile.update(self.gameSurface, self.camera)
+                self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
+            elif (tile.type == 7 and tile.typeIdentifier == 0):
+                tile.update()
+                self.gameSurface.blit(tile.frame,
+                    (tile.rect.x - self.camera[0] * speed,
+                    tile.rect.y - self.camera[1] * speed))
+            elif (tile.type == 6 and tile.typeIdentifier == 0):
+                tile.update()
+                self.gameSurface.blit(tile.frame,
+                    (tile.rect.x - self.camera[0] * speed,
+                    tile.rect.y - self.camera[1] * speed))
+            else:
+                self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
+                    (tile.rect.x - self.camera[0] * speed,
+                    tile.rect.y - self.camera[1] * speed))
 
     def draw_tile_rect(self, tile, speed):
         if (tile.type == 0 and tile.typeIdentifier == 0):
@@ -373,8 +376,8 @@ class Game():
 
     def draw_ui(self):
         for sprite_item, sprites in self.ui_stack.items():
-            for index, spriteImage in sprites.items():
-                self.gameSurface.blit(pygame.transform.scale(spriteImage[0], (spriteImage[0].get_width() // self.scaleX, spriteImage[0].get_height() // self.scaleY )), spriteImage[1])
+            for index, spriteImage in sprites.items():            
+                self.gameSurface.blit(spriteImage[0], spriteImage[1])
 
     def draw_text(self, currentState):
         for stateName, state in self.text.items():
@@ -391,14 +394,16 @@ class Game():
 
         if self.state == "GameState":
             self.render_tiles((mx, my))
-            self.darkness.begin()
-            self.darkness.apply(self.player_light)
-            self.darkness.end(self.gameSurface)
+            if self.lightingEnabled:
+                self.darkness.begin()
+                self.darkness.apply(self.player_light)
+                self.darkness.end(self.gameSurface)
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
             
-            utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
+            if self.player.current_animation != "dead" and self.player.current_animation != "respawn":
+                utils.draw_mouse(mx, my, self.gameSurface, self.controller, self.clicking)
 
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
@@ -463,8 +468,9 @@ class Game():
                 self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
                 self.camera[1] += ((self.player.y - self.gameHeight + 256) - self.camera[1]) * 0.5
 
-                self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
-                self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+                if self.lightingEnabled:
+                    self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
+                    self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
                 
                 self.render_graphics(mx, my)
 
@@ -473,6 +479,7 @@ class Game():
                     (self.screenWidth, self.screenHeight)
                 )
                 self.window.blit(scaled, (0, 0))
+                self.player.draw_health(self.window)
                 pygame.display.flip()
 
             elif self.state == "MainMenuState":
@@ -501,8 +508,9 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('r')][0],
                             self.resolutions[buttonName.strip('r')][1]))
-                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        if self.lightingEnabled:
+                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('r')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('r')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
@@ -513,8 +521,9 @@ class Game():
                             self.gameSurface,
                             (self.resolutions[buttonName.strip('d')][0],
                             self.resolutions[buttonName.strip('d')][1]))
-                        self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
-                        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                        if self.lightingEnabled:
+                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=120)
+                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
                         self.gameWidth = self.resolutions[buttonName.strip('d')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('d')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
