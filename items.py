@@ -67,7 +67,8 @@ class Barrel(Item):
 
         self.popupDisplayTimer = 150
         self.level = 3
-        self.text["popup"] = self.font.render("X to Refill", True, (0,0,0), (255,255,255))
+        self.text["popupController"] = self.font.render("X to Refill", True, (0,0,0), (255,255,255))
+        self.text["popupKeyboard"] = self.font.render("Q to Refill", True, (0,0,0), (255,255,255))
 
     def set_display_level(self, level):
         if level in [0, 1, 2, 3]:
@@ -80,5 +81,9 @@ class Barrel(Item):
          
         surf.blit(self.animations[self.level][0], (self.pos[0] - camera[0], self.pos[1] - camera[1]))
         if self.popupDisplayTimer > 0:
-            ui_stacked_items[0] = [self.text["popup"], (self.pos[0] - self.animations[self.level][0].get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+            if self.controller != None:
+                ui_stacked_items[0] = [self.text["popupController"], (self.pos[0] - self.animations[self.level][0].get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+            else:
+                ui_stacked_items[0] = [self.text["popupKeyboard"], (self.pos[0] - self.animations[self.level][0].get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+
         return ui_stacked_items

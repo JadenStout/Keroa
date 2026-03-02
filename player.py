@@ -84,6 +84,17 @@ class Player:
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
 
+        self.font = pygame.font.Font(None, 20)
+        self.tutorialIndex = 0
+        self.keyDelay = 20
+        self.text = {
+            0 : self.font.render("<- A. (e)", True, (0,0,0), (255,255,255)),
+            1 : self.font.render("D ->. (e)", True, (0,0,0), (255,255,255)),
+            2 : self.font.render("Space - Jump. (e)", True, (0,0,0), (255,255,255)),
+            3 : self.font.render("RMB grips wall. (e)", True, (0,0,0), (255,255,255)),
+            4 : self.font.render("LMB grab. (e)", True, (0,0,0), (255,255,255)),
+        }
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -237,6 +248,7 @@ class Player:
         
         if controller == None:
             if self.current_animation != "respawn" and self.current_animation != "dead":
+                self.grip = pygame.mouse.get_pressed()[2]
                 if keys[pygame.K_a]:
                     self.velocity.x -= self.speed
                     self.facing_right = False
@@ -312,11 +324,16 @@ class Player:
                 else:
                     self.attackRect = None 
 
-        # Apply boost as extra velocity
+        if self.keyDelay > 0: self.keyDelay -= 1
+
+        if self.tutorialIndex <= 4:
+            if keys[pygame.K_e] and self.keyDelay == 0:
+                self.tutorialIndex += 1
+                self.keyDelay = 20
+
         self.velocity += self.boost_velocity
 
-        # Time-based decay (frame rate independent)
-        decay = 8.0  # tweak: 6–12 is good
+        decay = 8.0
 
         self.boost_velocity.x -= self.boost_velocity.x * (2) * dt
         self.boost_velocity.y -= self.boost_velocity.y * decay * dt
@@ -339,12 +356,21 @@ class Player:
             self.inventory["secondary slot"].iconPos = [self.x - 8, self.y - 28]
             if not self.facing_right: self.inventory["secondary slot"].pos = [self.x + 28, self.y + 18]
             else: self.inventory["secondary slot"].pos = [self.x + 9, self.y + 18]
-            if controller.get_button(2):
-                if self.inventory["secondary slot"].level > 0 and self.health != self.maxHealth:
-                    self.inventory["secondary slot"].set_display_level(self.inventory["secondary slot"].level - 1)
-                    self.inventory["secondary slot"].level -= 1
-                    self.health += 1
-                    self.update_health()
+
+            if controller != None:
+                if controller.get_button(2):
+                    if self.inventory["secondary slot"].level > 0 and self.health != self.maxHealth:
+                        self.inventory["secondary slot"].set_display_level(self.inventory["secondary slot"].level - 1)
+                        self.inventory["secondary slot"].level -= 1
+                        self.health += 1
+                        self.update_health()
+            else:
+                if keys[pygame.K_q]:
+                    if self.inventory["secondary slot"].level > 0 and self.health != self.maxHealth:
+                        self.inventory["secondary slot"].set_display_level(self.inventory["secondary slot"].level - 1)
+                        self.inventory["secondary slot"].level -= 1
+                        self.health += 1
+                        self.update_health()
 
         self.move(dt, tiles)
 
@@ -426,6 +452,7 @@ class Player:
     def draw(self, surf, camera):
         frame_list = self.animations[self.current_animation]
         frame = frame_list[int(self.frame_index)]
+        ui_stacked_items = {}
 
         if self.weapon_frame_index != None:
             self.weapon_frame_index += 0.5
@@ -436,6 +463,9 @@ class Player:
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+
+        if self.tutorialIndex <= 4:
+            surf.blit(self.text[self.tutorialIndex], (self.rect.x - camera[0] - self.text[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
 
         if self.current_animation == "respawn" or self.current_animation == "dead":
             self.weapon_frame_index = None
@@ -448,4 +478,4 @@ class Player:
         if self.attackRect:
             self.weapon_frame_index = 0
 
-        return  {}
+        return  ui_stacked_items

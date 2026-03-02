@@ -320,6 +320,11 @@ class Game():
                         item.inInventory = True
                         self.player.inventory["secondary slot"] = item
                         self.items.remove(item)
+                else:
+                    if pygame.key.get_pressed()[pygame.K_e]:
+                        item.inInventory = True
+                        self.player.inventory["secondary slot"] = item
+                        self.items.remove(item)
             else:
                 item.inRange = False
             if not item.inInventory:
