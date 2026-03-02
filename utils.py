@@ -298,6 +298,86 @@ class ParticleEmitter:
         for p in self.particles:
             p.draw(surface)
 
+class CameraRainEmitter:
+    """
+    World-space rain that reacts to camera movement.
+    - Particles exist in world coordinates.
+    - Drawn relative to camera.
+    - Despawn if outside horizontal screen bounds.
+    """
+
+    def __init__(self, screen_rect, config):
+        self.screen_rect = screen_rect
+        self.config = config
+        self.particles = []
+        self.spawn_accum = 0
+        self.stopCreating = False
+
+    def _rand(self, pair):
+        return random.uniform(pair[0], pair[1])
+
+    def _get_color(self):
+        c = self.config.get("color", (255, 255, 255))
+        if isinstance(c, (list, tuple)) and len(c) > 0 and isinstance(c[0], (list, tuple)):
+            return random.choice(c)
+        return c
+
+    def spawn_one(self, camera):
+        # Spawn slightly above the camera view
+        world_x = random.uniform(camera[0], camera[0] + self.screen_rect.width)
+        world_y = camera[1] - 20
+
+        vx = self._rand(self.config.get("speed_x", (0, 0)))
+        vy = self._rand(self.config.get("speed_y", (400, 600)))
+        size = int(self._rand(self.config.get("size_range", (1, 2))))
+
+        p = Particle(
+            x=world_x,
+            y=world_y,
+            vx=vx,
+            vy=vy,
+            size=size,
+            color=self._get_color(),
+            lifetime=self.config.get("lifetime"),
+            gravity=self.config.get("gravity", 0),
+            fade=self.config.get("fade", False),
+        )
+
+        self.particles.append(p)
+
+    def update(self, dt, camera):
+        # Spawn logic
+        rate = self.config.get("spawn_rate", 0)
+        self.spawn_accum += rate * dt
+
+        while self.spawn_accum >= 1 and not self.stopCreating:
+            self.spawn_one(camera)
+            self.spawn_accum -= 1
+
+        alive_particles = []
+
+        for p in self.particles:
+            p.update(dt)
+
+            # Convert to screen space
+            screen_x = p.x - camera[0]
+
+            # Despawn if outside horizontal screen bounds
+            if (
+                p.alive()
+                and -50 < screen_x < self.screen_rect.width + 50
+                and p.y - camera[1] < self.screen_rect.height + 50
+            ):
+                alive_particles.append(p)
+
+        self.particles = alive_particles
+
+    def draw(self, surface, camera):
+        for p in self.particles:
+            screen_x = p.x - camera[0]
+            screen_y = p.y - camera[1]
+            pygame.draw.circle(surface, p.color, (int(screen_x), int(screen_y)), p.size)
+
 def make_snow(screen_rect):
     return ParticleEmitter(pygame.Rect(screen_rect.x, screen_rect.y-20, screen_rect.w, screen_rect.h + 30), {
         "spawn_rate": 20,
@@ -332,6 +412,18 @@ def make_dust(screen_rect):
         "color": [(200, 180, 140), (180, 160, 120)],
         "gravity": 0,
         "lifetime": 3,
+        "fade": True,
+    })
+
+def make_camera_rain(screen_rect):
+    return CameraRainEmitter(screen_rect, {
+        "spawn_rate": 80,
+        "size_range": (1, 2),
+        "speed_x": (-30, -10),
+        "speed_y": (400, 600),
+        "color": [(95, 205, 228)],
+        "gravity": 0,
+        "lifetime": 1.5,
         "fade": True,
     })
 

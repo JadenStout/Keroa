@@ -1,5 +1,6 @@
 import pygame, sys, utils, random
 from player import Player
+from items import Barrel
 import level
 
 class Game():
@@ -284,6 +285,45 @@ class Game():
         }
 
         self.emitter = utils.make_rain(self.window.get_rect())
+        self.gameEmitter = utils.make_camera_rain(self.gameSurface.get_rect())
+        self.raining = True
+
+        self.itemInfo = {
+            "barrel": [
+                "Barrel", 
+                {
+                    0: [[32, 39], 1, 0.12],
+                    1: [[32, 39], 1, 0.2],
+                    2: [[32, 39], 1, 0.12],
+                    3: [[32, 39], 1, 0.12],
+                    "icon": [[19, 21], 1, 0.12]
+                },
+                [0,0]
+             ]
+        }
+
+        self.items = [
+            Barrel(
+                self.itemInfo["barrel"],
+                [720, 295],
+                [32, 39],
+                pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
+                self.controller)
+            ]
+
+    def handle_items(self):
+        for item in self.items:
+            if self.player.rect.colliderect(item.rangeRect):
+                item.inRange = True
+                if self.controller != None:
+                    if self.controller.get_button(1):
+                        item.inInventory = True
+                        self.player.inventory["secondary slot"] = item
+                        self.items.remove(item)
+            else:
+                item.inRange = False
+            if not item.inInventory:
+                self.ui_stack[3] = item.render(self.gameSurface, self.camera, False)
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -390,7 +430,10 @@ class Game():
 
             # --- draw player exactly at layer 0 ---
             if layer_index == 0:
+                if self.player.inventory["secondary slot"] != 0 and not self.player.wall_stick:
+                    self.ui_stack[3] = self.player.inventory["secondary slot"].renderEquipped(self.gameSurface, self.camera)
                 self.ui_stack[1] = self.player.draw(self.gameSurface, self.camera)
+                self.handle_items()
 
     def draw_ui(self):
         for sprite_item, sprites in self.ui_stack.items():
@@ -412,6 +455,7 @@ class Game():
 
         if self.state == "GameState":
             self.render_tiles((mx, my))
+            self.gameEmitter.draw(self.gameSurface, self.camera)
             if self.lightingEnabled:
                 self.darkness.begin()
                 self.darkness.apply(self.player_light)
@@ -419,6 +463,7 @@ class Game():
 
             if last_stack != self.ui_stack:
                 self.draw_ui()
+
 
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
@@ -483,7 +528,7 @@ class Game():
     def update_controller_selection(self):
         axis = self.controller.get_axis(1)
         deadzone = 0.3
-        if axis > deadzone and self.axisReady and self.selectionIndex < self.maxButtons:
+        if axis > deadzone and self.axisReady and self.selectionIndex < self.maxButtons - 1:
             self.selectionIndex += 1
             self.axisReady = False
         elif axis < -deadzone and self.selectionIndex > 0 and self.axisReady:
@@ -502,6 +547,8 @@ class Game():
                 self.update_controller_selection()
                 if self.controllerDelay > 0:
                     self.controllerDelay -= 1
+                if self.controller.get_button(7):
+                    self.state = "InGameStateSettings"
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -511,9 +558,6 @@ class Game():
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         self.state = "InGameStateSettings"
-                    if event.key == pygame.K_BACKSPACE:
-                        pygame.quit()
-                        sys.exit()
 
                 if self.controller is None:
                     if event.type == pygame.MOUSEBUTTONDOWN:
@@ -522,6 +566,12 @@ class Game():
                         self.clicking = False
 
             if self.state == "GameState":
+                if self.raining:
+                    if self.player.startDelay <= 0:
+                        self.gameEmitter.stopCreating = True
+                    self.gameEmitter.update(dt, self.camera)
+                    self.gameEmitter.config["lifetime"] = random.choice([0.86, 0.9, 0.95, 1, 1.1, 1.2])
+
                 self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
 
                 self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
@@ -531,6 +581,9 @@ class Game():
                     self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
                     self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
                 
+                for item in self.items:
+                    item.update()
+
                 self.render_graphics(mx, my)
 
                 scaled = pygame.transform.scale(
@@ -548,9 +601,13 @@ class Game():
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
                         self.state = "GameState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
                     if buttonName == "settingsButton" and button.colliding:
                         self.emitter.config["color"] = [(106, 190, 48), (55, 148, 110)]
                         self.state = "SettingState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
                     if buttonName == "quitButton" and button.colliding:
                         self.running = False
 
@@ -612,6 +669,8 @@ class Game():
                         button.update(self.window, True, True, self.controller)
                     if buttonName == "continueButton" and button.colliding:
                         self.state = "GameState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
                     if buttonName == "exitButton" and button.colliding:
                         self.state = "MainMenuState"
                         self.controllerDelay = 30

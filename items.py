@@ -1,0 +1,84 @@
+import pygame
+import utils
+
+'''
+item info = [
+    name,
+    animations,
+    offset,
+]
+'''
+
+class Item:
+    def __init__(self, itemInfo, pos, size, spriteSheet, controller):
+        self.name = itemInfo[0]
+        self.animations = utils.get_sprites(spriteSheet, itemInfo[1])
+        self.offset = itemInfo[2]
+        self.count = 0
+        self.frameIndex = 0
+        self.currentAnimation = 0
+        self.pos = pos
+        self.size = size
+        self.inInventory = False
+        self.iconPos = [0,0]
+
+        self.inRange = False
+        self.font = pygame.font.Font(None, 20)
+        self.controller = controller
+        self.rangeRect = pygame.rect.Rect(self.pos[0] - 100, self.pos[1] - 100, self.size[0] + 200, self.size[1] + 200)
+        self.text = {
+            "pickupKeyboard": self.font.render("E to Pickup", True, (0,0,0), (255,255,255)),
+            "pickupController": self.font.render("B to Pickup", True, (0,0,0), (255,255,255))  
+        }
+
+    def update_animation(self):
+        info = self.animations[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
+
+    def update(self):
+        self.update_animation
+
+    def render(self, surf, camera, flipped):
+        ui_stacked_items = {}
+        frameList = self.animations[self.currentAnimation]
+        frame = frameList[int(self.frameIndex)]
+
+        frameDraw = frame if not flipped else pygame.transform.flip(frame, True, False)
+
+        surf.blit(frameDraw, (self.pos[0] - camera[0],self.pos[1] - camera[1]))
+        if self.inRange:
+            if self.controller != None:
+                ui_stacked_items[0] = [self.text["pickupController"], (self.pos[0] - frame.get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+            else:
+                ui_stacked_items[0] = [self.text["pickupKeyboard"], (self.pos[0] - frame.get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+        return ui_stacked_items
+
+    def renderIcon(self, surf, camera):
+        surf.blit(self.animations["icon"][0], (self.iconPos[0] - camera[0], self.iconPos[1] - camera[1]))
+
+class Barrel(Item):
+    def __init__(self, itemInfo, pos, size, spriteSheet, controller):
+        super().__init__(itemInfo, pos, size, spriteSheet, controller)
+
+        self.popupDisplayTimer = 150
+        self.level = 3
+        self.text["popup"] = self.font.render("X to Refill", True, (0,0,0), (255,255,255))
+
+    def set_display_level(self, level):
+        if level in [0, 1, 2, 3]:
+            self.currentAnimation = self.level
+
+    def renderEquipped(self, surf, camera):
+        ui_stacked_items = {}
+        if self.popupDisplayTimer > 0:
+            self.popupDisplayTimer -= 1
+         
+        surf.blit(self.animations[self.level][0], (self.pos[0] - camera[0], self.pos[1] - camera[1]))
+        if self.popupDisplayTimer > 0:
+            ui_stacked_items[0] = [self.text["popup"], (self.pos[0] - self.animations[self.level][0].get_width()//2 - camera[0], self.pos[1] - 30 - camera[1])]
+        return ui_stacked_items

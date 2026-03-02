@@ -1,39 +1,5 @@
-import pygame
 import utils
-
-class Item:
-    def __init__(self, itemInfo):
-        self.name = itemInfo[0]
-        self.animations = itemInfo[1]
-        self.offset = itemInfo[2]
-        self.count = 0
-        self.frameIndex = 0
-        self.currentAnimation = "idle"
-        self.rectEquipped = pygame.Rect(self.itemInfo[3].x, self.itemInfo[3].y, self.itemInfo[3].w, self.itemInfo[3].h)
-        self.rectIcon = pygame.Rect(self.itemInfo[4].x, self.itemInfo[4].y, self.itemInfo[4].w, self.itemInfo[4].h)
-
-    def update_animation(self):
-        info = self.animations[self.currentAnimation]
-        frameSpeed = info[2]
-        frameCount = info[1]
-
-        self.frameIndex += frameSpeed
-        if self.frameIndex >= frameCount:
-            self.frameIndex = 0
-
-    def update(self):
-        self.update_animation
-
-    def renderEquipped(self, surf, camera, flipped):
-        frameList = self.animations[self.current_animation]
-        frame = frameList[int(self.frame_index)]
-
-        frameDraw = frame if not flipped else pygame.transform.flip(frame, True, False)
-
-        surf.blit(frameDraw, (self.rectEquipped.x - camera[0], self.rectEquipped.y - camera[1]))
-
-    def renderIcon(self, surf, camera):
-        surf.blit(self.animations["icon"][0], (self.rectIcon.x - camera[0], self.rectIcon.y - camera[1]))
+import pygame
 
 # ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
@@ -86,7 +52,7 @@ class Player:
         self.attackCooldown = 30
         self.attackCooldownMax = 30
         self.upAttack = None
-        self.attackSize = 128
+        self.attackSize = 64
         self.weapon_frame_index = 0
 
         self.attackAnimations = utils.get_sprites(
@@ -97,6 +63,7 @@ class Player:
         )
 
         self.wall_stick = False
+        self.grip = False
         self.wall_normal = 0
         self.wall_pos = [0, 0]
         self.boost_velocity = pygame.Vector2(0, 0)
@@ -236,7 +203,7 @@ class Player:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
             # --- MOUSE BOOST LOGIC ---
-            if keys[pygame.K_SPACE] or controller.get_button(0):
+            if keys[pygame.K_SPACE] or (controller != None and controller.get_button(0)):
 
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
@@ -291,16 +258,17 @@ class Player:
                 if self.left_clicked() and self.attackCooldown == self.attackCooldownMax:
                     self.attackCooldown = 0
                     if self.upAttack != None:
-                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
-                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 32, self.attackSize)
+                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 32, 32, self.attackSize)
                     else:
-                        if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
-                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+                        if self.facing_right: self.attackRect = pygame.Rect(self.x+32, self.y, self.attackSize, 32)
+                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 32)
                 else:
                     self.attackRect = None
         else:
             if self.current_animation != "respawn" and self.current_animation != "dead":
                 jump_down = controller.get_button(0)
+                self.grip = controller.get_button(5)
                 jump_pressed = jump_down and not self.jumpWasDown
                 self.jumpWasDown = jump_down
 
@@ -367,6 +335,17 @@ class Player:
         if self.velocity.y > 2000:
             self.velocity.y = 2000
         
+        if self.inventory["secondary slot"] != 0:
+            self.inventory["secondary slot"].iconPos = [self.x - 8, self.y - 28]
+            if not self.facing_right: self.inventory["secondary slot"].pos = [self.x + 28, self.y + 18]
+            else: self.inventory["secondary slot"].pos = [self.x + 9, self.y + 18]
+            if controller.get_button(2):
+                if self.inventory["secondary slot"].level > 0 and self.health != self.maxHealth:
+                    self.inventory["secondary slot"].set_display_level(self.inventory["secondary slot"].level - 1)
+                    self.inventory["secondary slot"].level -= 1
+                    self.health += 1
+                    self.update_health()
+
         self.move(dt, tiles)
 
         self.set_animation()
@@ -396,11 +375,13 @@ class Player:
                 if self.velocity.x > 0:
                     self.rect.right = tile.rect.left
                     self.wall_pos = [tile.rect.top, tile.rect.bottom]
-                    self.enter_wall_stick(1)
+                    if self.grip:
+                        self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
                     self.wall_pos = [tile.rect.top, tile.rect.bottom]
-                    self.enter_wall_stick(-1)
+                    if self.grip:
+                        self.enter_wall_stick(-1)
                 self.x = self.rect.x
 
         self.y += self.velocity.y * dt
