@@ -12,6 +12,7 @@ item info = [
 class Item:
     def __init__(self, itemInfo, pos, size, spriteSheet, controller):
         self.name = itemInfo[0]
+        self.animationInfo = itemInfo[1]
         self.animations = utils.get_sprites(spriteSheet, itemInfo[1])
         self.offset = itemInfo[2]
         self.count = 0
@@ -32,16 +33,15 @@ class Item:
         }
 
     def update_animation(self):
-        info = self.animations[self.currentAnimation]
-        frameSpeed = info[2]
-        frameCount = info[1]
+        frameSpeed = self.animationInfo[self.currentAnimation][2]
+        frameCount = self.animationInfo[self.currentAnimation][1]
 
         self.frameIndex += frameSpeed
         if self.frameIndex >= frameCount:
             self.frameIndex = 0
 
     def update(self):
-        self.update_animation
+        self.update_animation()
 
     def render(self, surf, camera, flipped):
         ui_stacked_items = {}
@@ -69,6 +69,14 @@ class Barrel(Item):
         self.level = 3
         self.text["popupController"] = self.font.render("X to Refill", True, (0,0,0), (255,255,255))
         self.text["popupKeyboard"] = self.font.render("Q to Refill", True, (0,0,0), (255,255,255))
+        self.rainPerLevel = 300
+
+    def update(self, rainTimer):
+        self.update_animation()
+        print(rainTimer)
+        if rainTimer > 0 and self.level != 3:
+            rainLevels = min(rainTimer / self.rainPerLevel, 3 - self.level)
+            self.level += int(rainLevels)
 
     def set_display_level(self, level):
         if level in [0, 1, 2, 3]:

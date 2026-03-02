@@ -286,7 +286,10 @@ class Game():
 
         self.emitter = utils.make_rain(self.window.get_rect())
         self.gameEmitter = utils.make_camera_rain(self.gameSurface.get_rect())
-        self.raining = True
+        self.updateRain = True
+        self.rainTimer = 0
+        self.rainLength = 100
+        self.rainChance = 0
 
         self.itemInfo = {
             "barrel": [
@@ -555,6 +558,10 @@ class Game():
                 if self.controller.get_button(7):
                     self.state = "InGameStateSettings"
 
+            self.rainChance = random.randrange(0, 5000)
+            if self.rainChance == 50:
+                self.rainLength += 300
+
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     pygame.quit()
@@ -563,6 +570,8 @@ class Game():
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         self.state = "InGameStateSettings"
+                    if event.key == pygame.K_RCTRL:
+                        self.rainLength += 100
 
                 if self.controller is None:
                     if event.type == pygame.MOUSEBUTTONDOWN:
@@ -571,11 +580,18 @@ class Game():
                         self.clicking = False
 
             if self.state == "GameState":
-                if self.raining:
-                    if self.player.startDelay <= 0:
+                if self.updateRain:
+                    if self.rainLength > 0:
+                        self.rainLength -= 1
+                        self.rainTimer += 1
+                        self.gameEmitter.stopCreating = False
+                    else:
                         self.gameEmitter.stopCreating = True
+                        self.rainTimer = 0
                     self.gameEmitter.update(dt, self.camera)
                     self.gameEmitter.config["lifetime"] = random.choice([0.86, 0.9, 0.95, 1, 1.1, 1.2])
+                else:
+                    self.rainTimer = 0
 
                 self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
 
@@ -587,7 +603,13 @@ class Game():
                     self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
                 
                 for item in self.items:
-                    item.update()
+                    if item.name == "Barrel":
+                        item.update(self.rainTimer)
+                    else:
+                        item.update()
+
+                if self.player.inventory["secondary slot"] != 0:
+                    self.player.inventory["secondary slot"].update(self.rainTimer)
 
                 self.render_graphics(mx, my)
 

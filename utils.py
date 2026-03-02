@@ -346,9 +346,10 @@ class CameraRainEmitter:
         self.particles.append(p)
 
     def update(self, dt, camera):
-        # Spawn logic
         rate = self.config.get("spawn_rate", 0)
-        self.spawn_accum += rate * dt
+
+        if not self.stopCreating:
+            self.spawn_accum += rate * dt
 
         while self.spawn_accum >= 1 and not self.stopCreating:
             self.spawn_one(camera)
