@@ -62,13 +62,15 @@ class Player:
             }
         )
 
-        self.wall_stick = False
+        self.wallStick = False
         self.grip = False
-        self.wall_normal = 0
-        self.wall_pos = [0, 0]
-        self.boost_velocity = pygame.Vector2(0, 0)
-        self.boost_power = 1000   # was 600 (too weak)
-        self.boost_decay = 8.0    # used in dt formula
+        self.wallNormal = 0
+        self.wallPos = [0, 0]
+        self.boostVelocity = pygame.Vector2(0, 0)
+        self.boostPower = 1000   # was 600 (too weak)
+        self.boostDecay = 8.0    # used in dt formula
+        self.wallStickCooldownAmount = 35
+        self.wallStickCooldown = self.wallStickCooldownAmount
 
         self.inventory = {
             "active slot": 0,
@@ -87,20 +89,27 @@ class Player:
         self.font = pygame.font.Font(None, 20)
         self.tutorialIndex = 0
         self.keyDelay = 20
-        self.text = {
+        self.tutorialTextKeyboard = {
             0 : self.font.render("<- A. (e)", True, (0,0,0), (255,255,255)),
             1 : self.font.render("D ->. (e)", True, (0,0,0), (255,255,255)),
             2 : self.font.render("Space - Jump. (e)", True, (0,0,0), (255,255,255)),
             3 : self.font.render("RMB grips wall. (e)", True, (0,0,0), (255,255,255)),
             4 : self.font.render("LMB grab. (e)", True, (0,0,0), (255,255,255)),
         }
+        self.tutorialTextController = {
+            0 : self.font.render("<- Left joystick ->. (A)", True, (0,0,0), (255,255,255)),
+            1 : self.font.render("A - Jump. (A)", True, (0,0,0), (255,255,255)),
+            2 : self.font.render("RB grips wall. (A)", True, (0,0,0), (255,255,255)),
+            3 : self.font.render("RT grab. (A)", True, (0,0,0), (255,255,255)),
+        }
 
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
         
-        self.wall_stick = True
-        self.wall_normal = normal
+        self.wallStick = True
+        self.wallNormal = normal
+        self.wallStickCooldown = self.wallStickCooldownAmount
         self.velocity.xy = (0,0)
 
     def update_animation(self):
@@ -199,18 +208,18 @@ class Player:
             self.update_animation()
             return
         
-        if self.wall_stick:
+        if self.wallStick:
             self.velocity.xy = (0, 0)  # stop movement while stuck
             self.on_ground = False
 
             # face away from wall
-            self.facing_right = self.wall_normal < 0
+            self.facing_right = self.wallNormal < 0
 
             # snap vertically to tile grid (your existing logic)
             self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2
-            if self.rect.top < self.wall_pos[0]:
+            if self.rect.top < self.wallPos[0]:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 + 64
-            if self.rect.bottom > self.wall_pos[1]:
+            if self.rect.bottom > self.wallPos[1]:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
             # --- MOUSE BOOST LOGIC ---
@@ -231,14 +240,14 @@ class Player:
                 else:
                     direction = pygame.Vector2(0, -1)
 
-                self.boost_velocity = direction * self.boost_power
-                self.boost_velocity.x = 0.1
-                self.boost_velocity.y *= 0.9
-                self.velocity.y = self.boost_velocity.y  # immediate vertical impulse
-                self.boost_velocity.y = 0
+                self.boostVelocity = direction * self.boostPower
+                self.boostVelocity.x = 0.1
+                self.boostVelocity.y *= 0.9
+                self.velocity.y = self.boostVelocity.y  # immediate vertical impulse
+                self.boostVelocity.y = 0
 
                 # Exit wall stick so physics resumes
-                self.wall_stick = False
+                self.wallStick = False
 
             self.current_animation = "onWall"
             self.update_animation()
@@ -284,7 +293,8 @@ class Player:
                 jump_pressed = jump_down and not self.jumpWasDown
                 self.jumpWasDown = jump_down
 
-                if jump_pressed and self.on_ground:
+                if jump_pressed and self.on_ground and not self.keyDelay > 0:
+                    self.keyDelay = 10
                     self.velocity.y = -self.jump_power
                     self.on_ground = False
 
@@ -325,28 +335,34 @@ class Player:
                     self.attackRect = None 
 
         if self.keyDelay > 0: self.keyDelay -= 1
+        if self.wallStickCooldown > 0: self.wallStickCooldown -= 1
 
         if self.tutorialIndex <= 4:
-            if keys[pygame.K_e] and self.keyDelay == 0:
-                self.tutorialIndex += 1
-                self.keyDelay = 20
+            if controller != None:
+                if controller.get_button(0) and self.keyDelay == 0:
+                    self.tutorialIndex += 1
+                    self.keyDelay = 20
+            else:
+                if keys[pygame.K_e] and self.keyDelay == 0:
+                    self.tutorialIndex += 1
+                    self.keyDelay = 20
 
-        self.velocity += self.boost_velocity
+        self.velocity += self.boostVelocity
 
         decay = 8.0
 
-        self.boost_velocity.x -= self.boost_velocity.x * (2) * dt
-        self.boost_velocity.y -= self.boost_velocity.y * decay * dt
+        self.boostVelocity.x -= self.boostVelocity.x * (2) * dt
+        self.boostVelocity.y -= self.boostVelocity.y * decay * dt
 
         # Snap to zero to prevent tiny drift
-        if abs(self.boost_velocity.x) < 5:
-            self.boost_velocity.x = 0
-        if abs(self.boost_velocity.y) < 5:
-            self.boost_velocity.y = 0
+        if abs(self.boostVelocity.x) < 5:
+            self.boostVelocity.x = 0
+        if abs(self.boostVelocity.y) < 5:
+            self.boostVelocity.y = 0
 
         # Reset boost when grounded (optional but good feel)
         if self.on_ground:
-            self.boost_velocity.xy = (0, 0)
+            self.boostVelocity.xy = (0, 0)
 
         self.velocity.y += self.gravity * dt
         if self.velocity.y > 2000:
@@ -409,13 +425,13 @@ class Player:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.x > 0:
                     self.rect.right = tile.rect.left
-                    self.wall_pos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip:
+                    self.wallPos = [tile.rect.top, tile.rect.bottom]
+                    if self.grip and self.wallStickCooldown == 0:
                         self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
-                    self.wall_pos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip:
+                    self.wallPos = [tile.rect.top, tile.rect.bottom]
+                    if self.grip and self.wallStickCooldown == 0:
                         self.enter_wall_stick(-1)
                 self.x = self.rect.x
 
@@ -458,7 +474,7 @@ class Player:
                     self.ground_tile = num
                     break
 
-    def draw(self, surf, camera):
+    def draw(self, surf, camera, controller):
         frame_list = self.animations[self.current_animation]
         frame = frame_list[int(self.frame_index)]
         ui_stacked_items = {}
@@ -473,8 +489,12 @@ class Player:
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
-        if self.tutorialIndex <= 4:
-            surf.blit(self.text[self.tutorialIndex], (self.rect.x - camera[0] - self.text[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
+        if controller != None:
+            if self.tutorialIndex <= 3:
+                surf.blit(self.tutorialTextController[self.tutorialIndex], (self.rect.x - camera[0] - self.tutorialTextController[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
+        else:
+            if self.tutorialIndex <= 4:
+                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex], (self.rect.x - camera[0] - self.tutorialTextKeyboard[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
 
         if self.current_animation == "respawn" or self.current_animation == "dead":
             self.weapon_frame_index = None

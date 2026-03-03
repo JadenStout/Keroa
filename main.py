@@ -268,6 +268,12 @@ class Game():
                     (20,20,20),
                     "1920x1080",
                     (1, 1), True),
+                "lighting": utils.Button(
+                    (self.window.get_width()/3.5, self.window.get_height()/16*15),
+                    (225, 40),
+                    (20,20,20),
+                    "lighting Enabled?",
+                    (1, 1), True),
             },
             
             "InGameStateSettings" : {
@@ -424,7 +430,7 @@ class Game():
                     tile.textCounter += 1
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
             if tile.type == 7 and tile.typeIdentifier == 0 and self.player.on_ground: # --------------------------------- Lever ----
-                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed":
+                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed" and self.player.inventory["active slot"] != 0:
                     tile.hit()
                     self.tiles['layer_0'][num-1].open()
             if tile.type == 8 and tile.typeIdentifier == 0: # --------------------------------------------- Breakable Door ----
@@ -432,7 +438,6 @@ class Game():
                     tile.hit()
 
     def handle_specific_tile_graphics(self, tile, speed):
-        # print(f"({tile.type}, {tile.typeIdentifier})")
         if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit ----
             pygame.draw.rect(
                 self.gameSurface,
@@ -481,11 +486,11 @@ class Game():
 
             # --- draw player exactly at layer 0 ---
             if layer_index == 0:
-                if self.player.inventory["secondary slot"] != 0 and not self.player.wall_stick:
+                if self.player.inventory["secondary slot"] != 0 and not self.player.wallStick:
                     self.ui_stack[3] = self.player.inventory["secondary slot"].renderEquipped(self.gameSurface, self.camera)
-                if self.player.inventory["active slot"] != 0 and not self.player.wall_stick:
+                if self.player.inventory["active slot"] != 0 and not self.player.wallStick:
                     self.ui_stack[4] = self.player.inventory["active slot"].renderEquipped(self.gameSurface, self.camera)
-                self.ui_stack[1] = self.player.draw(self.gameSurface, self.camera)
+                self.ui_stack[1] = self.player.draw(self.gameSurface, self.camera, self.controller)
                 self.handle_items()
 
     def draw_ui(self):
@@ -602,6 +607,7 @@ class Game():
                     self.controllerDelay -= 1
                 if self.controller.get_button(7):
                     self.state = "InGameStateSettings"
+                    self.selectionIndex = 0
 
             self.rainChance = random.randrange(0, 5000)
             if self.rainChance == 50:
@@ -698,6 +704,8 @@ class Game():
                         self.state = "MainMenuState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
+                    if buttonName == "lighting" and button.colliding:
+                        self.lightingEnabled = not self.lightingEnabled
                     if buttonName[-1] == 'r' and button.colliding:
                         self.currentResolution = buttonName.strip('r')
                         self.gameSurface = pygame.transform.scale(

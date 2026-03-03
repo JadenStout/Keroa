@@ -126,6 +126,12 @@ class Door(Tile):
         self.frameIndex = 0
         self.currentAnimation = "closing"
 
+class SectioningDoor(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, scale=1, key=0):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale)
+
+        self.key = key
+
 # ----------------------------------------------------------------------------- Basic npc class -------
 class NPC(Tile):
     def __init__(self, x, y, w, h, type, animationsInfo, scale=1):
