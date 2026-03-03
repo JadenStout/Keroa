@@ -329,11 +329,30 @@ class Game():
                 self.controller
             )
             ]
+        
+        self.pickup_delay = 20
 
     def pickup_item(self, item, itemSlot):
-        item.inInventory = True
-        self.player.inventory[itemSlot] = item
-        self.items.remove(item)
+        if not self.pickup_delay:
+            self.pickup_delay = 20
+            if itemSlot == "secondary slot":
+                if self.player.inventory["active slot"] != 0:
+                    itemOld = self.player.inventory["active slot"]
+                    itemOld.pos[1] = self.player.rect.bottom - item.size[1] + 10
+                    itemOld.inInventory = False
+                    self.player.inventory["active slot"] = 0
+                    self.items.append(itemOld)
+            if itemSlot == "active slot":
+                if self.player.inventory["secondary slot"] != 0:
+                    itemOld = self.player.inventory["secondary slot"]
+                    itemOld.pos[1] = self.player.rect.bottom - item.size[1] + 10
+                    itemOld.inInventory = False
+                    self.player.inventory["secondary slot"] = 0
+                    self.items.append(itemOld)
+
+            item.inInventory = True
+            self.player.inventory[itemSlot] = item
+            self.items.remove(item)
 
     def handle_items(self):
         for item in self.items:
@@ -587,6 +606,8 @@ class Game():
             self.rainChance = random.randrange(0, 5000)
             if self.rainChance == 50:
                 self.rainLength += 300
+
+            if self.pickup_delay > 0: self.pickup_delay -= 1
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:

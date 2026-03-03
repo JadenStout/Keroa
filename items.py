@@ -42,6 +42,7 @@ class Item:
             self.frameIndex = 0
 
     def update(self):
+        self.rangeRect = pygame.rect.Rect(self.pos[0] - 100, self.pos[1] - 100, self.size[0] + 200, self.size[1] + 200)
         self.update_animation()
 
     def render(self, surf, camera, flipped):
@@ -79,6 +80,7 @@ class Barrel(Item):
         self.rainPerLevel = 300
 
     def update(self, rainTimer):
+        self.rangeRect = pygame.rect.Rect(self.pos[0] - 100, self.pos[1] - 100, self.size[0] + 200, self.size[1] + 200)
         self.update_animation()
         if rainTimer > 0 and self.level != 3:
             rainLevels = min(rainTimer / self.rainPerLevel, 3 - self.level)
