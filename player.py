@@ -372,6 +372,15 @@ class Player:
                         self.health += 1
                         self.update_health()
 
+        if self.inventory["active slot"] != 0:
+            self.inventory["active slot"].iconPos = [self.x - 8, self.y - 28]
+            if not self.facing_right:
+                self.inventory["active slot"].pos = [self.x+4, self.y + 18]
+                self.inventory["active slot"].flipped = True
+            else: 
+                self.inventory["active slot"].pos = [self.x+4, self.y + 18]
+                self.inventory["active slot"].flipped = False
+
         self.move(dt, tiles)
 
         self.set_animation()

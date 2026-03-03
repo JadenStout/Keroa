@@ -22,6 +22,7 @@ class Item:
         self.size = size
         self.inInventory = False
         self.iconPos = [0,0]
+        self.flipped = False
 
         self.inRange = False
         self.font = pygame.font.Font(None, 20)
@@ -61,6 +62,12 @@ class Item:
     def renderIcon(self, surf, camera):
         surf.blit(self.animations["icon"][0], (self.iconPos[0] - camera[0], self.iconPos[1] - camera[1]))
 
+    def renderEquipped(self, surf, camera):
+        frame = self.animations[1][0].copy()
+        frame_draw = frame if not self.flipped else pygame.transform.flip(frame, True, False)
+        surf.blit(frame_draw, (self.pos[0] - camera[0], self.pos[1] - camera[1]))
+        return {}
+
 class Barrel(Item):
     def __init__(self, itemInfo, pos, size, spriteSheet, controller):
         super().__init__(itemInfo, pos, size, spriteSheet, controller)
@@ -73,7 +80,6 @@ class Barrel(Item):
 
     def update(self, rainTimer):
         self.update_animation()
-        print(rainTimer)
         if rainTimer > 0 and self.level != 3:
             rainLevels = min(rainTimer / self.rainPerLevel, 3 - self.level)
             self.level += int(rainLevels)

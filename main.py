@@ -1,6 +1,6 @@
 import pygame, sys, utils, random
 from player import Player
-from items import Barrel
+from items import Barrel, Item
 import level
 
 class Game():
@@ -302,6 +302,15 @@ class Game():
                     "icon": [[19, 21], 1, 0.12]
                 },
                 [0,0]
+             ],
+             "bigsword": [
+                "BigSword", 
+                {
+                    0: [[32, 32], 1, 0.12],
+                    1: [[55, 39], 1, 0.2],
+                    "icon": [[32, 32], 1, 0.12]
+                },
+                [0,0]
              ]
         }
 
@@ -311,27 +320,42 @@ class Game():
                 [720, 295],
                 [32, 39],
                 pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
-                self.controller)
+                self.controller),
+            Item(
+                self.itemInfo["bigsword"],
+                [920, 295],
+                [32, 32],
+                pygame.image.load(utils.resource_path('assets/items/BigSword.png')).convert_alpha(),
+                self.controller
+            )
             ]
+
+    def pickup_item(self, item, itemSlot):
+        item.inInventory = True
+        self.player.inventory[itemSlot] = item
+        self.items.remove(item)
 
     def handle_items(self):
         for item in self.items:
+            if item.name == "Barrel":
+                itemSlot = "secondary slot"
+            else:
+                itemSlot = "active slot"
             if self.player.rect.colliderect(item.rangeRect):
                 item.inRange = True
                 if self.controller != None:
                     if self.controller.get_button(1):
-                        item.inInventory = True
-                        self.player.inventory["secondary slot"] = item
-                        self.items.remove(item)
+                        self.pickup_item(item, itemSlot)
                 else:
                     if pygame.key.get_pressed()[pygame.K_e]:
-                        item.inInventory = True
-                        self.player.inventory["secondary slot"] = item
-                        self.items.remove(item)
+                        self.pickup_item(item, itemSlot)
             else:
                 item.inRange = False
             if not item.inInventory:
-                self.ui_stack[3] = item.render(self.gameSurface, self.camera, False)
+                if item.name == "Barrel":
+                    self.ui_stack[3] = item.render(self.gameSurface, self.camera, False)
+                if item.name == "BigSword":
+                    self.ui_stack[4] = item.render(self.gameSurface, self.camera, False)
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -440,13 +464,15 @@ class Game():
             if layer_index == 0:
                 if self.player.inventory["secondary slot"] != 0 and not self.player.wall_stick:
                     self.ui_stack[3] = self.player.inventory["secondary slot"].renderEquipped(self.gameSurface, self.camera)
+                if self.player.inventory["active slot"] != 0 and not self.player.wall_stick:
+                    self.ui_stack[4] = self.player.inventory["active slot"].renderEquipped(self.gameSurface, self.camera)
                 self.ui_stack[1] = self.player.draw(self.gameSurface, self.camera)
                 self.handle_items()
 
     def draw_ui(self):
         for sprite_item, sprites in self.ui_stack.items():
-            for index, spriteImage in sprites.items():            
-                self.gameSurface.blit(spriteImage[0], spriteImage[1])
+            for image, pos in sprites.values():            
+                self.gameSurface.blit(image, pos)
 
     def draw_text(self, currentState):
         for stateName, state in self.text.items():
