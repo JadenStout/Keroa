@@ -88,6 +88,7 @@ class Game():
                 6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
+                72: (22, 20, 40)
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],

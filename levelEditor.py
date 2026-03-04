@@ -148,6 +148,7 @@ types = {
         6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
+        72: (10,10,10)
     },
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -413,6 +414,8 @@ def render_graphics(mx, my):
 # ------------------------------------------------------------------------------ selects a tile -------
 def select_tile(current_tile):
     selected_tile = None
+    if f"layer_{layer}" not in tiles:
+        tiles[f"layer_{layer}"] = []
     for tile in tiles[f"layer_{layer}"]:
         speed = layer_speeds[layer]
 
