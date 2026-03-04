@@ -60,7 +60,7 @@ layerToTileSlider = utils.Slider(20, 220+58, sliderSpriteSheet)
 
 # --------------------------------------------------------------------------------- map loading -------
 mapFolder = "maps"
-current_map_index = 0
+current_map_index = int(input("Enter your map number: "))
 map_files = [f for f in os.listdir(mapFolder) if f.endswith(".txt")]
 map_files.sort()
 
@@ -156,7 +156,7 @@ types = {
     }
 }
 
-for num in range(9,62):
+for num in range(9,72):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
 
@@ -344,7 +344,7 @@ def handle_tile_graphics():
 
         # --- draw player exactly at layer 0 ---
         if layer_index == 0:
-            player.draw(gameSurface, camera)
+            player.draw(gameSurface, camera, controller)
 
 # ------------------------------------------------------------------- handles all text graphics -------
 def render_text():
@@ -570,7 +570,8 @@ while running:
                 sys.exit()
             
             if event.key == pygame.K_RETURN:
-                level.save_map("maps/map.txt", tiles) #, static_tiles
+                map_name = input("enter map name: ")
+                level.save_map(f"maps/{map_name}.txt", tiles) #, static_tiles
 
             if event.key == pygame.K_RSHIFT and map_files:
                 tiles = load_current_map(current_map_index, camera, player, tiles) #, layer_cache, static_tiles

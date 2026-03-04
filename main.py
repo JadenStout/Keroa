@@ -1,4 +1,4 @@
-import pygame, sys, utils, random
+import pygame, sys, utils, random, os
 from player import Player
 from items import Barrel, Item
 import level
@@ -96,7 +96,7 @@ class Game():
             }
         }
 
-        for num in range(9, 62):
+        for num in range(9, 72):
             self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
             if num == 48:
                 self.extraTypeInfo[0][num] = {"idle": [[462, 597], 1, 0.12]}
@@ -128,27 +128,15 @@ class Game():
 
         self.blur_rect = pygame.Rect(0,0,self.gameWidth,self.gameHeight)
 
-        self.tiles = level.load_level(self.extraTypeInfo, self.types) #, self.layer_cache, self.static_tiles
-
-        self.sorted_layers = sorted(
-            self.tiles.keys(),
-            key=lambda l: int(l.split("_")[1])
-        )
-
-        for tile in self.tiles['layer_0']:
-            if tile.type == 0 and tile.typeIdentifier == 1:
-                self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
-                self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
+        self.currentMapIndex = 0
+        self.map_files = [f for f in os.listdir("maps") if f.endswith(".txt")]
+        self.map_files.sort()
 
         self.darkness_level = 180
         self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
         self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
         self.lightingEnabled = True
 
-        '''
-        there is the MainMenuState
-        and the GameState
-        '''
         self.state = "MainMenuState"
 
         self.fonts = {
@@ -288,7 +276,28 @@ class Game():
                 "Exit to Menu",
                 (1, 1), True),
             },
+        
+            "WorldSelectionState" : {},
         }
+
+        for index, map in enumerate(self.map_files):
+            # self.buttons["WorldSelectionState"][f"level{index}"] = utils.Button(
+            #     (self.window.get_width()/2, self.window.get_height()/16 * (index+1) + ((index+1) * 20)),
+            #     (150, 64),
+            #     (255,255,255),
+            #     f"level {index}",
+            #     (1,1),
+            #     True
+            # )
+
+            self.buttons["WorldSelectionState"][f"level{index}"] = utils.Button(
+                (self.window.get_width()/2 - 100, (index + 1) * 100),
+                (200, 50),
+                (143, 245, 180),
+                f"level {index}",
+                (1, 1),
+                True
+            )
 
         self.emitter = utils.make_rain(self.window.get_rect())
         self.gameEmitter = utils.make_camera_rain(self.gameSurface.get_rect())
@@ -320,23 +329,22 @@ class Game():
              ]
         }
 
-        self.items = [
-            Barrel(
-                self.itemInfo["barrel"],
-                [720, 295],
-                [32, 39],
-                pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
-                self.controller),
-            Item(
-                self.itemInfo["bigsword"],
-                [920, 295],
-                [32, 32],
-                pygame.image.load(utils.resource_path('assets/items/BigSword.png')).convert_alpha(),
-                self.controller
-            )
-            ]
+        self.items = []
         
         self.pickup_delay = 20
+
+    def load_level(self):
+        self.tiles = level.load_level(self.extraTypeInfo, self.types, f"maps/level{self.currentMapIndex}.txt") #, self.layer_cache, self.static_tiles
+        
+        self.sorted_layers = sorted(
+            self.tiles.keys(),
+            key=lambda l: int(l.split("_")[1])
+        )
+
+        for tile in self.tiles['layer_0']:
+            if tile.type == 0 and tile.typeIdentifier == 1:
+                self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
+                self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
@@ -504,6 +512,17 @@ class Game():
                 for textName, textData in state.items():
                     self.window.blit(textData[0], textData[1])
 
+    def render_game(self, mx, my, last_stack):
+        self.render_tiles((mx, my))
+        self.gameEmitter.draw(self.gameSurface, self.camera)
+        if self.lightingEnabled:
+            self.darkness.begin()
+            self.darkness.apply(self.player_light)
+            self.darkness.end(self.gameSurface)
+
+        if last_stack != self.ui_stack:
+            self.draw_ui()
+
     def render_graphics(self, mx, my):
         self.window.fill((0,0,0))
         self.gameSurface.fill((87, 130, 220))
@@ -512,16 +531,7 @@ class Game():
         realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
-            self.render_tiles((mx, my))
-            self.gameEmitter.draw(self.gameSurface, self.camera)
-            if self.lightingEnabled:
-                self.darkness.begin()
-                self.darkness.apply(self.player_light)
-                self.darkness.end(self.gameSurface)
-
-            if last_stack != self.ui_stack:
-                self.draw_ui()
-
+            self.render_game(mx, my, last_stack)
 
         elif self.state == "MainMenuState":
             self.emitter.draw(self.window)
@@ -583,6 +593,26 @@ class Game():
             utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
             self.draw_text(self.state)
 
+        elif self.state == "WorldSelectionState":
+            self.emitter.draw(self.window)
+            for index, (buttonName, button) in enumerate(self.buttons["WorldSelectionState"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
+
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.draw_text(self.state)
+
     def update_controller_selection(self):
         axis = self.controller.get_axis(1)
         deadzone = 0.3
@@ -594,6 +624,48 @@ class Game():
             self.axisReady = False
         elif -deadzone < axis < deadzone:
             self.axisReady = True
+
+    def update_game(self, dt, keys, mx, my):
+        if self.updateRain:
+            if self.rainLength > 0:
+                self.rainLength -= 1
+                self.rainTimer += 1
+                self.gameEmitter.stopCreating = False
+            else:
+                self.gameEmitter.stopCreating = True
+                self.rainTimer = 0
+            self.gameEmitter.update(dt, self.camera)
+            self.gameEmitter.config["lifetime"] = random.choice([0.86, 0.9, 0.95, 1, 1.1, 1.2])
+        else:
+            self.rainTimer = 0
+
+        self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
+
+        self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
+        self.camera[1] += ((self.player.y - self.gameHeight + 256) - self.camera[1]) * 0.5
+
+        if self.lightingEnabled:
+            self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
+            self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
+        
+        for item in self.items:
+            if item.name == "Barrel":
+                item.update(self.rainTimer)
+            else:
+                item.update()
+
+        if self.player.inventory["secondary slot"] != 0:
+            self.player.inventory["secondary slot"].update(self.rainTimer)
+
+        self.render_graphics(mx, my)
+
+        scaled = pygame.transform.scale(
+            self.gameSurface,
+            (self.screenWidth, self.screenHeight)
+        )
+        self.window.blit(scaled, (0, 0))
+        self.player.draw_health(self.window)
+        pygame.display.flip()
 
     def update(self):
         while self.running:
@@ -633,46 +705,7 @@ class Game():
                         self.clicking = False
 
             if self.state == "GameState":
-                if self.updateRain:
-                    if self.rainLength > 0:
-                        self.rainLength -= 1
-                        self.rainTimer += 1
-                        self.gameEmitter.stopCreating = False
-                    else:
-                        self.gameEmitter.stopCreating = True
-                        self.rainTimer = 0
-                    self.gameEmitter.update(dt, self.camera)
-                    self.gameEmitter.config["lifetime"] = random.choice([0.86, 0.9, 0.95, 1, 1.1, 1.2])
-                else:
-                    self.rainTimer = 0
-
-                self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
-
-                self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
-                self.camera[1] += ((self.player.y - self.gameHeight + 256) - self.camera[1]) * 0.5
-
-                if self.lightingEnabled:
-                    self.player_light.pos[0] = self.player.x + (self.player.width/2) - self.camera[0]
-                    self.player_light.pos[1] = self.player.y + (self.player.height/2) - self.camera[1]
-                
-                for item in self.items:
-                    if item.name == "Barrel":
-                        item.update(self.rainTimer)
-                    else:
-                        item.update()
-
-                if self.player.inventory["secondary slot"] != 0:
-                    self.player.inventory["secondary slot"].update(self.rainTimer)
-
-                self.render_graphics(mx, my)
-
-                scaled = pygame.transform.scale(
-                    self.gameSurface,
-                    (self.screenWidth, self.screenHeight)
-                )
-                self.window.blit(scaled, (0, 0))
-                self.player.draw_health(self.window)
-                pygame.display.flip()
+                self.update_game(dt, keys, mx, my)
 
             elif self.state == "MainMenuState":
                 #self.emitter.update(dt)
@@ -680,7 +713,7 @@ class Game():
                 self.maxButtons = len(self.buttons["MainMenuState"])
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
-                        self.state = "GameState"
+                        self.state = "WorldSelectionState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
                     if buttonName == "settingsButton" and button.colliding:
@@ -761,6 +794,34 @@ class Game():
                 self.render_graphics(mx, my)
                 pygame.display.flip()
 
+            elif self.state == "WorldSelectionState":
+                self.maxButtons = len(self.buttons["WorldSelectionState"])
+                for buttonName, button in self.buttons["WorldSelectionState"].items():
+                    if button.colliding:
+                        self.currentMapIndex = int(buttonName[-1])
+                        if self.currentMapIndex == 0:
+                            self.items = [
+                                Barrel(
+                                    self.itemInfo["barrel"],
+                                    [720, 295],
+                                    [32, 39],
+                                    pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
+                                    self.controller),
+                                Item(
+                                    self.itemInfo["bigsword"],
+                                    [920, 295],
+                                    [32, 32],
+                                    pygame.image.load(utils.resource_path('assets/items/BigSword.png')).convert_alpha(),
+                                    self.controller
+                                )
+                                ]
+                        self.load_level()
+                        self.state = "GameState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
+
+                self.render_graphics(mx, my)
+                pygame.display.flip()
 game = Game()
 
 if __name__ == "__main__":
