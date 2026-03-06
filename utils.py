@@ -1,4 +1,4 @@
-import pygame, os, sys, random
+import pygame, os, sys, random, level
 
 image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,

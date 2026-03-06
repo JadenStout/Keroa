@@ -42,6 +42,7 @@ class Game():
 
         self.playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
         self.healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
+        self.splashScreenBack = pygame.image.load(utils.resource_path('assets/splashScreenBackBlurred.png')).convert_alpha()
         self.player = Player((200, 200), (64, 64), self.playerSpriteSheet, self.healthSheet, [self.screenWidth, self.screenHeight])
 
         self.camera = [0, 0]
@@ -88,7 +89,8 @@ class Game():
                 6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
-                72: (22, 20, 40)
+                72: (22, 20, 40),
+                73: (140, 140, 20)
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -278,27 +280,17 @@ class Game():
                 (1, 1), True),
             },
         
-            "WorldSelectionState" : {},
+            "WorldSelectionState" : {
+                "level0" : utils.Button(
+                    (self.window.get_width()/2 - 100, (0 + 1) * 100),
+                    (200, 50),
+                    (143, 245, 180),
+                    "World 0",
+                    (1, 1),
+                    True
+                )
+            },
         }
-
-        for index, map in enumerate(self.map_files):
-            # self.buttons["WorldSelectionState"][f"level{index}"] = utils.Button(
-            #     (self.window.get_width()/2, self.window.get_height()/16 * (index+1) + ((index+1) * 20)),
-            #     (150, 64),
-            #     (255,255,255),
-            #     f"level {index}",
-            #     (1,1),
-            #     True
-            # )
-
-            self.buttons["WorldSelectionState"][f"level{index}"] = utils.Button(
-                (self.window.get_width()/2 - 100, (index + 1) * 100),
-                (200, 50),
-                (143, 245, 180),
-                f"level {index}",
-                (1, 1),
-                True
-            )
 
         self.emitter = utils.make_rain(self.window.get_rect())
         self.gameEmitter = utils.make_camera_rain(self.gameSurface.get_rect())
@@ -334,7 +326,7 @@ class Game():
         
         self.pickup_delay = 20
 
-    def load_level(self):
+    def load_level(self, newLevel):
         self.tiles = level.load_level(self.extraTypeInfo, self.types, f"maps/level{self.currentMapIndex}.txt") #, self.layer_cache, self.static_tiles
         
         self.sorted_layers = sorted(
@@ -343,9 +335,18 @@ class Game():
         )
 
         for tile in self.tiles['layer_0']:
-            if tile.type == 0 and tile.typeIdentifier == 1:
-                self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
-                self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
+            if newLevel:
+                if tile.type == 73 and tile.typeIdentifier == 0: # up, down, left, right
+                    if self.player.spawnOrientation[3] and tile.key == self.player.spawnKey:
+                        self.player.x, self.player.y = tile.rect.right+1, tile.rect.bottom - self.player.height
+                        self.player.rect.x, self.player.rect.y = tile.rect.right+1, tile.rect.bottom - self.player.height
+                    elif self.player.spawnOrientation[2] and tile.key == self.player.spawnKey:
+                        self.player.x, self.player.y = tile.rect.x-65, tile.rect.bottom - self.player.height
+                        self.player.rect.x, self.player.rect.y = tile.rect.x-65, tile.rect.bottom - self.player.height
+            else:
+                if tile.type == 0 and tile.typeIdentifier == 1:
+                    self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
+                    self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
@@ -396,24 +397,26 @@ class Game():
         return mx / self.scaleX, my / self.scaleY
 
     def draw_image_rect(self, tile, speed):
-        if tile.visible:
-            if (tile.type == 1 and tile.typeIdentifier == 1):
-                tile.update(self.gameSurface, self.camera)
-                self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
-            elif (tile.type == 7 and tile.typeIdentifier == 0):
-                tile.update()
-                self.gameSurface.blit(tile.frame,
-                    (tile.rect.x - self.camera[0] * speed,
-                    tile.rect.y - self.camera[1] * speed))
-            elif (tile.type == 6 and tile.typeIdentifier == 0):
-                tile.update()
-                self.gameSurface.blit(tile.frame,
-                    (tile.rect.x - self.camera[0] * speed,
-                    tile.rect.y - self.camera[1] * speed))
-            else:
-                self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
-                    (tile.rect.x - self.camera[0] * speed,
-                    tile.rect.y - self.camera[1] * speed))
+        if not tile.visible:
+            return
+        
+        if (tile.type == 1 and tile.typeIdentifier == 1):
+            tile.update(self.gameSurface, self.camera)
+            self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
+        elif (tile.type == 7 and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
+        elif (tile.type == 6 and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
+        else:
+            self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
 
     def draw_tile_rect(self, tile, speed):
         if (tile.type == 0 and tile.typeIdentifier == 0):
@@ -466,13 +469,14 @@ class Game():
             self.draw_tile_rect(tile, speed)
 
     def render_static_layer(self, layer_name, speed):
-        if layer_name in self.layer_cache:
-            surf = self.layer_cache[layer_name]["surface"]
-            offset = self.layer_cache[layer_name]["offset"]
+        if not layer_name in self.layer_cache:
+            return
+        surf = self.layer_cache[layer_name]["surface"]
+        offset = self.layer_cache[layer_name]["offset"]
 
-            self.gameSurface.blit(surf,
-                (offset[0] -self.camera[0] * speed,
-                offset[1] -self.camera[1] * speed))
+        self.gameSurface.blit(surf,
+            (offset[0] -self.camera[0] * speed,
+            offset[1] -self.camera[1] * speed))
 
     def render_tiles(self, mpos):
         # sort layers numerically so draw order is correct
@@ -535,6 +539,7 @@ class Game():
             self.render_game(mx, my, last_stack)
 
         elif self.state == "MainMenuState":
+            self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
             self.emitter.draw(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
                 if self.controller == None:
@@ -641,6 +646,10 @@ class Game():
             self.rainTimer = 0
 
         self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
+        if self.player.spawn:
+            self.player.spawn = False
+            self.currentMapIndex = int(self.player.spawnLevel[-1])
+            self.load_level(True)
 
         self.camera[0] += ((self.player.x - self.gameWidth // 2) - self.camera[0]) * 0.1
         self.camera[1] += ((self.player.y - self.gameHeight + 256) - self.camera[1]) * 0.5
@@ -816,13 +825,14 @@ class Game():
                                     self.controller
                                 )
                                 ]
-                        self.load_level()
+                        self.load_level(False)
                         self.state = "GameState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
 
                 self.render_graphics(mx, my)
                 pygame.display.flip()
+
 game = Game()
 
 if __name__ == "__main__":

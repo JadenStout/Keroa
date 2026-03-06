@@ -62,7 +62,6 @@ layerToTileSlider = utils.Slider(20, 220+58, sliderSpriteSheet)
 mapFolder = "maps"
 current_map_index = int(input("Enter your map number: "))
 map_files = [f for f in os.listdir(mapFolder) if f.endswith(".txt")]
-map_files.sort()
 
 # -------------------------------------------------------------------------------------- camera -------
 camera = [0, 0]
@@ -148,7 +147,8 @@ types = {
         6: [pygame.image.load(utils.resource_path('assets/0/6.png')).convert_alpha().subsurface((0, 0, 64, 128))],
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
-        72: (10,10,10)
+        72: (22, 20, 40),
+        73: (100, 100, 20)
     },
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -489,10 +489,15 @@ def new_tile(current_tile, tiles):
             if f'layer_{layer}' not in tiles:
                 tiles[f'layer_{layer}'] = []
 
-            if type[1] == 8: # added for the case where we have certain tyes of rects
+            if type[0] == 0 and type[1] == 8: # added for the case where we have certain tyes of rects
                 tiles[f'layer_{layer}'].append(
                     level.BreakalbeDoor(left, top, w, h, type[1], type[0])
                 )
+            elif type[0] == 0 and type[1] == 73:
+                tileKey = int(input("Enter a numerical key for the door: "))
+                tileLevel = input("Enter the level for the door: ")
+                tile = level.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
+                tiles[f'layer_{layer}'].append(tile)
             else:
                 tiles[f'layer_{layer}'].append(
                     level.Tile(left, top, w, h, type[1], type[0])

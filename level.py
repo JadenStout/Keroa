@@ -127,10 +127,11 @@ class Door(Tile):
         self.currentAnimation = "closing"
 
 class SectioningDoor(Tile):
-    def __init__(self, x, y, w, h, type, typeIdentifier, scale=1, key=0):
+    def __init__(self, x, y, w, h, type, typeIdentifier, scale=1, key=0, level="level0"):
         super().__init__(x, y, w, h, type, typeIdentifier, scale)
 
         self.key = key
+        self.level = level
 
 # ----------------------------------------------------------------------------- Basic npc class -------
 class NPC(Tile):
@@ -292,8 +293,16 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
                     tiles[current_layer] = []
                 continue
             
-            # recieves all the data from the current row
-            x, y, w, h, type, typeIdentifier, scale = map(int, line.split(","))
+            parts = line.split(",")
+
+            # first 7 are integers
+            x, y, w, h, type, typeIdentifier, scale = map(int, parts[:7])
+
+            key = None
+
+            if type == 73 and typeIdentifier == 0:
+                key = int(parts[7])  # leave as string
+                level = parts[8]
 
             if typeIdentifier == 1 and type == 1: # 1, 1 is the ElderToad type and an entity
                 tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
@@ -306,6 +315,9 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
             elif typeIdentifier == 0 and type == 6: # 0, 7 is the Lever type and a block
                 tile = Door(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
+            
+            elif typeIdentifier == 0 and type == 73: # 0, 7 is the Lever type and a block
+                tile = SectioningDoor(x, y, w, h, type, typeIdentifier, scale, key, level)
 
             else: # any non custom tiles are made below
                 tile = Tile(x, y, w, h, type, typeIdentifier, scale)
@@ -359,7 +371,17 @@ def save_map(filename, tiles): # , static_tiles
                     f"{tile.rect.x},{tile.rect.y},"
                     f"{tile.rect.w},{tile.rect.h},"
                     f"{tile.type},{tile.typeIdentifier},"
-                    f"{tile.scale}\n"
+                    f"{tile.scale}"
                 )
+
+                if tile.type == 73 and tile.typeIdentifier == 0:
+                    f.write(
+                        f",{tile.key},{tile.level}\n"
+                    )
+                else:
+                    f.write(
+                        f"\n"
+                    )
+                    
             # moves down 1 row
             f.write("\n")

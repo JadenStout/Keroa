@@ -103,6 +103,11 @@ class Player:
             3 : self.font.render("RT grab. (A)", True, (0,0,0), (255,255,255)),
         }
 
+        self.spawnKey = 0
+        self.spawnLevel = "level0"
+        self.spawnOrientation = [False, False, False, False]
+        self.spawn = False
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -425,11 +430,21 @@ class Player:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.x > 0:
                     self.rect.right = tile.rect.left
+                    if tile.type == 73 and tile.typeIdentifier == 0:
+                        self.spawnOrientation = [False, False, False, True]
+                        self.spawnKey = tile.key
+                        self.spawnLevel = tile.level
+                        self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
                     if self.grip and self.wallStickCooldown == 0:
                         self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
+                    if tile.type == 73 and tile.typeIdentifier == 0:
+                        self.spawnOrientation = [False, False, True, False]
+                        self.spawnKey = tile.key
+                        self.spawnLevel = tile.level
+                        self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
                     if self.grip and self.wallStickCooldown == 0:
                         self.enter_wall_stick(-1)
