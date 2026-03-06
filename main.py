@@ -143,6 +143,8 @@ class Game():
         self.state = "MainMenuState"
 
         self.fonts = {
+            "Title": pygame.font.Font(None, 256),
+            "TitleCaption": pygame.font.Font(None, 128),
             "MenuHeader": pygame.font.Font(None, 64),
             "MenuSub": pygame.font.Font(None, 48)
         }
@@ -153,6 +155,13 @@ class Game():
                 "devName": [self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)),
                     (self.window.get_width() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
                     self.window.get_height() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
+
+                "gameName": [self.fonts["Title"].render("Keroa", True, (255,255,255)),
+                             (self.window.get_width()/2 - self.fonts["Title"].render("Keroa", True, (255,255,255)).get_width()/2,
+                              100)],
+                "gameCaption": [self.fonts["MenuHeader"].render("Wymere's Liberation", True, (255,255,255)),
+                             (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Wymere's Liberation", True, (255,255,255)).get_width()/2,
+                              80 + self.fonts["Title"].render("Keroa", True, (255,255,255)).get_height())]
             },
             
             "SettingState": {

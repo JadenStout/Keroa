@@ -69,7 +69,7 @@ class Player:
         self.boostVelocity = pygame.Vector2(0, 0)
         self.boostPower = 1000   # was 600 (too weak)
         self.boostDecay = 8.0    # used in dt formula
-        self.wallStickCooldownAmount = 35
+        self.wallStickCooldownAmount = 25
         self.wallStickCooldown = self.wallStickCooldownAmount
 
         self.inventory = {
