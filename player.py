@@ -69,8 +69,8 @@ class Player:
         self.boostVelocity = pygame.Vector2(0, 0)
         self.boostPower = 1000   # was 600 (too weak)
         self.boostDecay = 8.0    # used in dt formula
-        self.wallStickCooldownAmount = 25
-        self.wallStickCooldown = self.wallStickCooldownAmount
+        self.jumpOffCooldownAmount = 25
+        self.jumpOffCooldown = self.jumpOffCooldownAmount
 
         self.inventory = {
             "active slot": 0,
@@ -114,8 +114,9 @@ class Player:
         
         self.wallStick = True
         self.wallNormal = normal
-        self.wallStickCooldown = self.wallStickCooldownAmount
         self.velocity.xy = (0,0)
+        self.jumpOffCooldown = self.jumpOffCooldownAmount
+
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -228,8 +229,9 @@ class Player:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
             # --- MOUSE BOOST LOGIC ---
-            if keys[pygame.K_SPACE] or (controller != None and controller.get_button(0)):
-
+            print(self.jumpOffCooldown)
+            if (keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))) and self.jumpOffCooldown <= 0:
+                print("reset")
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
 
@@ -340,7 +342,8 @@ class Player:
                     self.attackRect = None 
 
         if self.keyDelay > 0: self.keyDelay -= 1
-        if self.wallStickCooldown > 0: self.wallStickCooldown -= 1
+        if self.jumpOffCooldown > 0: self.jumpOffCooldown -= 1
+        print(self.jumpOffCooldown)
 
         if self.tutorialIndex <= 4:
             if controller != None:
@@ -436,7 +439,7 @@ class Player:
                         self.spawnLevel = tile.level
                         self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip and self.wallStickCooldown == 0:
+                    if self.grip:
                         self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
@@ -446,7 +449,7 @@ class Player:
                         self.spawnLevel = tile.level
                         self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip and self.wallStickCooldown == 0:
+                    if self.grip:
                         self.enter_wall_stick(-1)
                 self.x = self.rect.x
 
