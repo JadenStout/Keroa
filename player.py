@@ -69,8 +69,7 @@ class Player:
         self.boostVelocity = pygame.Vector2(0, 0)
         self.boostPower = 1000   # was 600 (too weak)
         self.boostDecay = 8.0    # used in dt formula
-        self.jumpOffCooldownAmount = 25
-        self.jumpOffCooldown = self.jumpOffCooldownAmount
+        self.lastWallJumped = None
 
         self.inventory = {
             "active slot": 0,
@@ -111,11 +110,15 @@ class Player:
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
-        
+
+        # Prevent grabbing the same wall again
+        if self.lastWallJumped == normal:
+            return
+
         self.wallStick = True
         self.wallNormal = normal
         self.velocity.xy = (0,0)
-        self.jumpOffCooldown = self.jumpOffCooldownAmount
+        self.jumpWasDown = True
 
 
     def update_animation(self):
@@ -214,6 +217,10 @@ class Player:
             self.update_animation()
             return
         
+        jump_down = keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))
+        jump_pressed = jump_down and not self.jumpWasDown
+        self.jumpWasDown = jump_down
+
         if self.wallStick:
             self.velocity.xy = (0, 0)  # stop movement while stuck
             self.on_ground = False
@@ -229,8 +236,8 @@ class Player:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
 
             # --- MOUSE BOOST LOGIC ---
-            print(self.jumpOffCooldown)
-            if (keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))) and self.jumpOffCooldown <= 0:
+
+            if jump_pressed:
                 print("reset")
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
@@ -254,6 +261,7 @@ class Player:
                 self.boostVelocity.y = 0
 
                 # Exit wall stick so physics resumes
+                self.lastWallJumped = self.wallNormal
                 self.wallStick = False
 
             self.current_animation = "onWall"
@@ -342,8 +350,6 @@ class Player:
                     self.attackRect = None 
 
         if self.keyDelay > 0: self.keyDelay -= 1
-        if self.jumpOffCooldown > 0: self.jumpOffCooldown -= 1
-        print(self.jumpOffCooldown)
 
         if self.tutorialIndex <= 4:
             if controller != None:
@@ -467,6 +473,7 @@ class Player:
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
                     self.velocity.y = 0
+                    self.lastWallJumped = None
                     self.on_ground = True
                     self.ground_tile = num
 
@@ -485,6 +492,7 @@ class Player:
                     self.rect.right > tile.rect.left + 2 and
                     self.rect.left < tile.rect.right - 2):
 
+                    self.lastWallJumped = None
                     self.on_ground = True
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
