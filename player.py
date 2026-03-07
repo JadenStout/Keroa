@@ -238,7 +238,6 @@ class Player:
             # --- MOUSE BOOST LOGIC ---
 
             if jump_pressed:
-                print("reset")
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
 
