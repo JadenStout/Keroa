@@ -6,6 +6,7 @@ import level
 class Game():
     def __init__(self):
         pygame.init()
+        pygame.mixer.init()
         pygame.joystick.init()
 
         self.controller = utils.test_for_controller()
@@ -40,10 +41,39 @@ class Game():
         self.scaleX = self.screenWidth  / self.gameWidth
         self.scaleY = self.screenHeight / self.gameHeight
 
+        self.sounds = {
+            "grass_walk": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/0.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/1.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/2.wav")),
+            ],
+            "jump": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/0.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/1.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/2.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/3.wav")),
+            ],
+            "wall_jump": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/0.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/1.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/2.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/3.wav")),
+            ],
+            "landing": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_land_hard/0.wav"))
+            ],
+            "spawn": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/spawn_sound/0.wav"))
+            ],
+            "pick_up": [
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/pick_up/0.wav"))
+            ]
+        }
+
         self.playerSpriteSheet = pygame.image.load(utils.resource_path('assets/Player.png')).convert_alpha()
         self.healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
         self.splashScreenBack = pygame.image.load(utils.resource_path('assets/splashScreenBackBlurred.png')).convert_alpha()
-        self.player = Player((200, 200), (64, 64), self.playerSpriteSheet, self.healthSheet, [self.screenWidth, self.screenHeight])
+        self.player = Player((200, 200), (64, 64), self.playerSpriteSheet, self.healthSheet, [self.screenWidth, self.screenHeight], self.sounds)
 
         self.camera = [0, 0]
         self.running = True
@@ -143,24 +173,41 @@ class Game():
         self.state = "MainMenuState"
 
         self.fonts = {
-            "Title": pygame.font.Font(None, 256),
-            "TitleCaption": pygame.font.Font(None, 128),
-            "MenuHeader": pygame.font.Font(None, 64),
-            "MenuSub": pygame.font.Font(None, 48)
+            "TitleBack": pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 256),
+            "TitleCaptionBack": pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 128),
+            "MenuHeaderBack": pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 64),
+            "MenuSubBack": pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 24),
+            "TitleFront": pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 256),
+            "TitleCaptionFront": pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 128),
+            "MenuHeaderFront": pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 64),
+            "MenuSubFront": pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 24),
+            "Title": pygame.font.Font(utils.resource_path("assets/Ghostmeat.otf"), 256),
+            "TitleCaption": pygame.font.Font(utils.resource_path("assets/Ghostmeat.otf"), 128),
+            "MenuHeader": pygame.font.Font(utils.resource_path("assets/Ghostmeat.otf"), 64),
+            "MenuSub": pygame.font.Font(utils.resource_path("assets/Ghostmeat.otf"), 24),
         }
 
         # text, position, size
         self.text = {
             "MainMenuState": {
-                "devName": [self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)),
-                    (self.window.get_width() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
-                    self.window.get_height() - self.fonts["MenuSub"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
+                "devNameBack": [self.fonts["MenuSubBack"].render("Game made by Jaden Stout-Reason", True, (0,0,0)),
+                    (self.window.get_width() - self.fonts["MenuSubBack"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
+                    self.window.get_height() - self.fonts["MenuSubBack"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
+                "devNameFront": [self.fonts["MenuSubFront"].render("Game made by Jaden Stout-Reason", True, (255,255,255)),
+                    (self.window.get_width() - self.fonts["MenuSubFront"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_width(),
+                    self.window.get_height() - self.fonts["MenuSubFront"].render("Game made by Jaden Stout-Reason", True, (255,255,255)).get_height())],
 
-                "gameName": [self.fonts["Title"].render("Keroa", True, (255,255,255)),
-                             (self.window.get_width()/2 - self.fonts["Title"].render("Keroa", True, (255,255,255)).get_width()/2,
+                "gameNameBack": [self.fonts["TitleBack"].render("Keroa", True, (0,0,0)),
+                             (self.window.get_width()/2 - self.fonts["TitleBack"].render("Keroa", True, (255,255,255)).get_width()/2,
                               100)],
-                "gameCaption": [self.fonts["MenuHeader"].render("Wymere's Liberation", True, (255,255,255)),
-                             (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Wymere's Liberation", True, (255,255,255)).get_width()/2,
+                "gameNameFront": [self.fonts["TitleFront"].render("Keroa", True, (255,255,255)),
+                             (self.window.get_width()/2 - self.fonts["TitleFront"].render("Keroa", True, (255,255,255)).get_width()/2,
+                              100)],
+                "gameCaptionBack": [self.fonts["MenuHeaderBack"].render("Wymere's Liberation", True, (0,0,0)),
+                             (self.window.get_width()/2 - self.fonts["MenuHeaderBack"].render("Wymere's Liberation", True, (255,255,255)).get_width()/2,
+                              80 + self.fonts["Title"].render("Keroa", True, (255,255,255)).get_height())],
+                "gameCaptionFront": [self.fonts["MenuHeaderFront"].render("Wymere's Liberation", True, (255,255,255)),
+                             (self.window.get_width()/2 - self.fonts["MenuHeaderFront"].render("Wymere's Liberation", True, (255,255,255)).get_width()/2,
                               80 + self.fonts["Title"].render("Keroa", True, (255,255,255)).get_height())]
             },
             
@@ -359,6 +406,8 @@ class Game():
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
+            self.sounds["pick_up"][0].stop()
+            self.sounds["pick_up"][0].play()
             self.pickup_delay = 20
             if itemSlot == "secondary slot":
                 if self.player.inventory["active slot"] != 0:

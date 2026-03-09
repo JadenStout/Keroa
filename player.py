@@ -3,7 +3,7 @@ import pygame
 
 # ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
-    def __init__(self, pos, size, sprite_sheet, health_sheet, window_size):
+    def __init__(self, pos, size, sprite_sheet, health_sheet, window_size, sounds):
         self.x, self.y = pos
         self.width, self.height = size
 
@@ -19,6 +19,9 @@ class Player:
         self.layer = 0
 
         self.health = 0
+
+        self.sounds = sounds
+        self.currentGrassSound = None
 
         # frame size, length, speed
         self.animations_info = {
@@ -106,6 +109,7 @@ class Player:
         self.spawnLevel = "level0"
         self.spawnOrientation = [False, False, False, False]
         self.spawn = False
+        self.spawnDelay = 30
 
     def enter_wall_stick(self, normal):
         if self.on_ground:
@@ -190,7 +194,43 @@ class Player:
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
 
+    def update_sounds(self, jump_down, jump_pressed):
+        if self.current_animation == "running":
+
+            # If no sound is playing OR the previous sound finished
+            if self.currentGrassSound is None or not self.currentGrassSound.get_busy():
+
+                sound = self.sounds["grass_walk"][utils.random.randint(0, 2)]
+                self.currentGrassSound = sound.play()
+
+        else:
+            if self.currentGrassSound != None:
+                self.currentGrassSound.stop()
+            self.currentGrassSound = None
+        if jump_down:
+            if self.on_ground:
+                for sound in self.sounds["jump"]:
+                    sound.stop()
+                self.sounds["jump"][utils.random.randint(0,3)].play()
+        if jump_pressed:
+            print("jump")
+            if self.wallStick:
+                for sound in self.sounds["wall_jump"]:
+                    sound.stop()
+                self.sounds["wall_jump"][utils.random.randint(0,3)].play()
+
     def update(self, dt, keys, tiles, controller, mouse, camera):
+        jump_down = keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))
+        jump_pressed = jump_down and not self.jumpWasDown
+        self.jumpWasDown = jump_down
+        self.update_sounds(jump_down, jump_pressed)
+        
+        if self.spawnDelay >= 0:
+            self.spawnDelay -= 1
+        if self.spawnDelay == 0:
+            print("played")
+            self.sounds["spawn"][0].play()
+
         if self.debug:
             self.velocity.xy = (0, 0)
 
@@ -216,10 +256,6 @@ class Player:
 
             self.update_animation()
             return
-        
-        jump_down = keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))
-        jump_pressed = jump_down and not self.jumpWasDown
-        self.jumpWasDown = jump_down
 
         if self.wallStick:
             self.velocity.xy = (0, 0)  # stop movement while stuck
@@ -469,6 +505,9 @@ class Player:
 
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
+                    if self.velocity.y > 900:
+                        print(self.velocity.y)
+                        self.sounds["landing"][0].play()
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
                     self.velocity.y = 0
