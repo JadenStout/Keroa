@@ -88,21 +88,33 @@ class Player:
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
 
-        self.font = pygame.font.Font(None, 20)
+        self.fontBack = pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 64)
+        self.fontFront = pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 64)
         self.tutorialIndex = 0
         self.keyDelay = 20
+
+        self.windPfp = pygame.image.load(utils.resource_path("assets/windPfp.png")).convert_alpha()
+        self.windSheet = pygame.image.load(utils.resource_path("assets/windSheet.png")).convert_alpha()
+        self.windAnimationInfo = {
+            "left": [[64, 64], 13, 0.12],
+            "right": [[64, 64], 13, 0.12],
+            "up": [[64, 64], 12, 0.12],
+            "down": [[64, 64], 12, 0.12]
+        }
+        self.windAnimations = utils.get_sprites(self.windSheet, self.windAnimationInfo)
+
         self.tutorialTextKeyboard = {
-            0 : self.font.render("<- A. (e)", True, (0,0,0), (255,255,255)),
-            1 : self.font.render("D ->. (e)", True, (0,0,0), (255,255,255)),
-            2 : self.font.render("Space - Jump. (e)", True, (0,0,0), (255,255,255)),
-            3 : self.font.render("RMB grips wall. (e)", True, (0,0,0), (255,255,255)),
-            4 : self.font.render("LMB grab. (e)", True, (0,0,0), (255,255,255)),
+            0 : [self.fontBack.render("<- A. (e)", True, (0,0,0)), self.fontFront.render("<- A. (e)", True, (255,255,255))],
+            1 : [self.fontBack.render("D ->. (e)", True, (0,0,0)), self.fontFront.render("D ->. (e)", True, (255,255,255))],
+            2 : [self.fontBack.render("Space - Jump. (e)", True, (0,0,0)), self.fontFront.render("Space - Jump. (e)", True, (255,255,255))],
+            3 : [self.fontBack.render("RMB grips wall. (e)", True, (0,0,0)), self.fontFront.render("RMB grips wall. (e)", True, (255,255,255))],
+            4 : [self.fontBack.render("LMB grab. (e)", True, (0,0,0)), self.fontFront.render("LMB grab. (e)", True, (255,255, 255))],
         }
         self.tutorialTextController = {
-            0 : self.font.render("<- Left joystick ->. (A)", True, (0,0,0), (255,255,255)),
-            1 : self.font.render("A - Jump. (A)", True, (0,0,0), (255,255,255)),
-            2 : self.font.render("RB grips wall. (A)", True, (0,0,0), (255,255,255)),
-            3 : self.font.render("RT grab. (A)", True, (0,0,0), (255,255,255)),
+            0 : [self.fontBack.render("<- Left joystick ->. (A)", True, (0,0,0)), self.fontFront.render("<- Left joystick ->. (A)", True, (255,255,255))],
+            1 : [self.fontBack.render("A - Jump. (A)", True, (0,0,0)), self.fontFront.render("A - Jump. (A)", True, (255,255,255))],
+            2 : [self.fontBack.render("RB grips wall. (A)", True, (0,0,0)), self.fontFront.render("RB grips wall. (A)", True, (255,255,255))],
+            3 : [self.fontBack.render("RT grab. (A)", True, (0,0,0)), self.fontFront.render("RT grab. (A)", True, (255,255,255))],
         }
 
         self.spawnKey = 0
@@ -123,7 +135,6 @@ class Player:
         self.wallNormal = normal
         self.velocity.xy = (0,0)
         self.jumpWasDown = True
-
 
     def update_animation(self):
         info = self.animations_info[self.current_animation]
@@ -188,6 +199,25 @@ class Player:
             surf.blit(heart[0], heart[1])
         pass
 
+    def draw_ui(self, surf, controller):
+        padding = 40
+        windPfpScaled = pygame.transform.scale(self.windPfp, (self.windPfp.get_width()*3, self.windPfp.get_height()*3))
+        backgroundSurface = pygame.Surface((surf.get_width(), windPfpScaled.get_height() + (padding*2)), pygame.SRCALPHA)
+        backgroundSurface.fill((0,0,0,120))
+
+        if controller != None:
+            if self.tutorialIndex < 4:
+                surf.blit(backgroundSurface, (0, surf.get_height() - windPfpScaled.get_height() - (padding * 2)))
+                surf.blit(windPfpScaled, (padding, surf.get_height() - windPfpScaled.get_height() - padding))
+                surf.blit(self.tutorialTextController[self.tutorialIndex][0], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
+                surf.blit(self.tutorialTextController[self.tutorialIndex][1], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
+        else:
+            if self.tutorialIndex < 5:
+                surf.blit(backgroundSurface, (0, surf.get_height() - windPfpScaled.get_height() - (padding * 2)))
+                surf.blit(windPfpScaled, (padding, surf.get_height() - windPfpScaled.get_height() - padding))
+                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex][0], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
+                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex][1], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
+
     def update_health(self):
         self.health_images = []
         for i in range(self.maxHealth):
@@ -213,7 +243,6 @@ class Player:
                     sound.stop()
                 self.sounds["jump"][utils.random.randint(0,3)].play()
         if jump_pressed:
-            print("jump")
             if self.wallStick:
                 for sound in self.sounds["wall_jump"]:
                     sound.stop()
@@ -221,6 +250,8 @@ class Player:
 
     def update(self, dt, keys, tiles, controller, mouse, camera):
         jump_down = keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))
+        if jump_down:
+            print("jumping")
         jump_pressed = jump_down and not self.jumpWasDown
         self.jumpWasDown = jump_down
         self.update_sounds(jump_down, jump_pressed)
@@ -228,7 +259,6 @@ class Player:
         if self.spawnDelay >= 0:
             self.spawnDelay -= 1
         if self.spawnDelay == 0:
-            print("played")
             self.sounds["spawn"][0].play()
 
         if self.debug:
@@ -506,7 +536,6 @@ class Player:
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
                     if self.velocity.y > 900:
-                        print(self.velocity.y)
                         self.sounds["landing"][0].play()
                     self.rect.bottom = tile.rect.top
                     self.y = self.rect.y
@@ -552,13 +581,6 @@ class Player:
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
-
-        if controller != None:
-            if self.tutorialIndex <= 3:
-                surf.blit(self.tutorialTextController[self.tutorialIndex], (self.rect.x - camera[0] - self.tutorialTextController[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
-        else:
-            if self.tutorialIndex <= 4:
-                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex], (self.rect.x - camera[0] - self.tutorialTextKeyboard[self.tutorialIndex].get_width()//2 + frame_draw.get_width()//2, self.rect.y - camera[1] - 30))
 
         if self.current_animation == "respawn" or self.current_animation == "dead":
             self.weapon_frame_index = None

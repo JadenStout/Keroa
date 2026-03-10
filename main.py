@@ -734,6 +734,7 @@ class Game():
         )
         self.window.blit(scaled, (0, 0))
         self.player.draw_health(self.window)
+        self.player.draw_ui(self.window, self.controller)
         pygame.display.flip()
 
     def update(self):
