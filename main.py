@@ -162,7 +162,8 @@ class Game():
         self.blur_rect = pygame.Rect(0,0,self.gameWidth,self.gameHeight)
 
         self.currentMapIndex = 0
-        self.map_files = [f for f in os.listdir("maps") if f.endswith(".txt")]
+        maps_path = utils.resource_path("maps")
+        self.map_files = [f for f in os.listdir(maps_path) if f.endswith(".txt")]
         self.map_files.sort()
 
         self.darkness_level = 180
@@ -383,7 +384,7 @@ class Game():
         self.pickup_delay = 20
 
     def load_level(self, newLevel):
-        self.tiles = level.load_level(self.extraTypeInfo, self.types, f"maps/level{self.currentMapIndex}.txt") #, self.layer_cache, self.static_tiles
+        self.tiles = level.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
         
         self.sorted_layers = sorted(
             self.tiles.keys(),
