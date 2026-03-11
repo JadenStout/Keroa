@@ -739,6 +739,7 @@ class Game():
 
     def update(self):
         while self.running:
+            self.restart = False
             dt = self.clock.tick(60) / 1000
             keys = pygame.key.get_pressed()
             mx, my = self.get_game_mouse_pos()
@@ -765,8 +766,13 @@ class Game():
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         self.state = "InGameStateSettings"
+
                     if event.key == pygame.K_RCTRL:
                         self.rainLength += 100
+
+                    if event.key == pygame.K_r:
+                        self.restart = True
+                        self.running = False
 
                 if self.controller is None:
                     if event.type == pygame.MOUSEBUTTONDOWN:
@@ -893,7 +899,10 @@ class Game():
                 self.render_graphics(mx, my)
                 pygame.display.flip()
 
-game = Game()
-
 if __name__ == "__main__":
-    game.update()
+    restart = True
+
+    while restart:
+        game = Game()
+        game.update()
+        restart = game.restart
