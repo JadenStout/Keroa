@@ -514,7 +514,8 @@ def new_tile(current_tile, tiles):
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and (type[1] == 74 or type[1] == 75 or type[1] == 76 or type[1] == 77):
-            tile = level.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1)
+            windDelay = int(input("enter wind delay: "))
+            tile = level.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, windDelay)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:

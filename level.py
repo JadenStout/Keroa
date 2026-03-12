@@ -144,7 +144,7 @@ class Wind(Tile):
         self.delay = self.delayAmount
         self.animationsInfo = animationsInfo.copy()
         self.animations = utils.get_sprites(windSheet, self.animationsInfo)
-        self.currentAnimation = "playing"
+        self.currentAnimation = "idle"
         self.frame = self.animations[self.currentAnimation][0]
         self.frameIndex = 0
         
@@ -154,7 +154,7 @@ class Wind(Tile):
         info = self.animationsInfo[self.currentAnimation]
         frameSpeed = info[2]
         frameCount = info[1]
-        if self.delay > 0:
+        if self.delay > 0 and self.currentAnimation == "idle":
             self.delay -= 1
         if self.delay == 0:
             self.play()
@@ -165,7 +165,7 @@ class Wind(Tile):
         if self.frameIndex >= frameCount: # when the animation is done it does not loop
             if self.currentAnimation == "playing":
                 self.collideable = not self.collideable
-                self.currentAnimation = "playing"
+                self.currentAnimation = "idle"
             self.frameIndex = 0
     
     # this is a helper function that just makes the block have no collision
@@ -350,6 +350,8 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
             if type == 73 and typeIdentifier == 0:
                 key = int(parts[7])  # leave as string
                 level = parts[8]
+            if type == 74 or type == 75 or type == 76 or type == 77:
+                windDelay = int(parts[7])
 
             if typeIdentifier == 1 and type == 1: # 1, 1 is the ElderToad type and an entity
                 tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
@@ -367,7 +369,7 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
                 tile = SectioningDoor(x, y, w, h, type, typeIdentifier, scale, key, level)
 
             elif typeIdentifier == 0 and (type == 74 or type == 75 or type == 76 or type == 77): # 0, 7 is the Lever type and a block
-                tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
+                tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale, windDelay)
                 tile.image_type = True
 
             else: # any non custom tiles are made below
@@ -428,6 +430,10 @@ def save_map(filename, tiles): # , static_tiles
                 if tile.type == 73 and tile.typeIdentifier == 0:
                     f.write(
                         f",{tile.key},{tile.level}\n"
+                    )
+                if (tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0:
+                    f.write(
+                        f",{tile.delay}\n"
                     )
                 else:
                     f.write(
