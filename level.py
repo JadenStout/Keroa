@@ -126,6 +126,53 @@ class Door(Tile):
         self.frameIndex = 0
         self.currentAnimation = "closing"
 
+class Wind(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale, delay):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
+
+        #This tile is an animated tile later on I will make a AnimatedTile class that holds most information for this class
+        if self.type == 74:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/74.png')).convert_alpha()
+        elif self.type == 75:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/75.png')).convert_alpha()
+        elif self.type == 76:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/76.png')).convert_alpha()
+        elif self.type == 77:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/77.png')).convert_alpha()
+        
+        self.delayAmount = delay
+        self.delay = self.delayAmount
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = utils.get_sprites(windSheet, self.animationsInfo)
+        self.currentAnimation = "playing"
+        self.frame = self.animations[self.currentAnimation][0]
+        self.frameIndex = 0
+        
+    def update(self):
+        # just updated the current image of the lever with the frameIndex
+        self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+        if self.delay > 0:
+            self.delay -= 1
+        if self.delay == 0:
+            self.play()
+            self.delay = self.delayAmount
+
+        # basically a trigger off animation
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount: # when the animation is done it does not loop
+            if self.currentAnimation == "playing":
+                self.collideable = not self.collideable
+                self.currentAnimation = "playing"
+            self.frameIndex = 0
+    
+    # this is a helper function that just makes the block have no collision
+    def play(self):
+        self.frameIndex = 0
+        self.currentAnimation = "playing"
+
 class SectioningDoor(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, scale=1, key=0, level="level0"):
         super().__init__(x, y, w, h, type, typeIdentifier, scale)
@@ -318,6 +365,10 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
             
             elif typeIdentifier == 0 and type == 73: # 0, 7 is the Lever type and a block
                 tile = SectioningDoor(x, y, w, h, type, typeIdentifier, scale, key, level)
+
+            elif typeIdentifier == 0 and (type == 74 or type == 75 or type == 76 or type == 77): # 0, 7 is the Lever type and a block
+                tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
+                tile.image_type = True
 
             else: # any non custom tiles are made below
                 tile = Tile(x, y, w, h, type, typeIdentifier, scale)

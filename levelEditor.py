@@ -43,10 +43,39 @@ onGridToOffGridHeader = debugFont.render('-OnGrid-', False, (255,255,255))
 blocksToEntityHeader = debugFont.render('-Entities | Blocks-', False, (255,255,255))
 layerToTileHeader = debugFont.render('-Tile | Layer-', False, (255,255,255))
 
+sounds = {
+    "grass_walk": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/0.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/1.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_walk/2.wav")),
+    ],
+    "jump": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/0.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/1.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/2.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/3.wav")),
+    ],
+    "wall_jump": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/0.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/1.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/2.wav")),
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/3.wav")),
+    ],
+    "landing": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_land_hard/0.wav"))
+    ],
+    "spawn": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/spawn_sound/0.wav"))
+    ],
+    "pick_up": [
+        pygame.mixer.Sound(utils.resource_path("assets/sounds/pick_up/0.wav"))
+    ]
+}
+
 # ---------------------------------------------------------------------------- player variables -------
 playerSpriteSheet = pygame.image.load('assets/Player.png').convert_alpha()
 healthSheet = pygame.image.load(utils.resource_path('assets/Heart.png')).convert_alpha()
-player = Player((200, 200), (64, 64), playerSpriteSheet, healthSheet, [screenWidth, screenHeight])
+player = Player((200, 200), (64, 64), playerSpriteSheet, healthSheet, [screenWidth, screenHeight], sounds)
 player.debug = True
 playerSpawnPoint = [0,0]
 
@@ -86,19 +115,6 @@ tiles = {
 
 static_tiles = {}
 
-# layer_speeds = {
-#     -6: 0.2,
-#     -5: 0.5,
-#     -4: 0.55,
-#     -3: 0.6,
-#     -2: 0.98,
-#     -1: 1.0,
-#     0: 1.0,
-#     1: 1.0,
-#     2: 1.0,
-#     3: 1.35,
-# }
-
 layer_speeds = {
     -6: 1.0,
     -5: 1.0,
@@ -123,7 +139,23 @@ extraTypeInfo = {
             "idle": [[64, 64], 1, 0.12],
             "closing": [[64, 64], 10, 0.2],
             "closed": [[64, 64], 1, 0.12]
-        }
+        },
+        74: {
+            "playing": [[64, 64], 14, 0.12],
+            "idle": [[64, 64], 1, 0.2],
+        },
+        75: {
+            "playing": [[64, 64], 14, 0.12],
+            "idle": [[64, 64], 1, 0.2],
+        },
+        76: {
+            "playing": [[64, 64], 13, 0.12],
+            "idle": [[64, 64], 1, 0.2],
+        },
+        77: {
+            "playing": [[64, 64], 13, 0.12],
+            "idle": [[64, 64], 1, 0.2],
+        },
     },
     1: {
         0: {
@@ -148,7 +180,11 @@ types = {
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
         72: (22, 20, 40),
-        73: (100, 100, 20)
+        73: (100, 100, 20),
+        74:[pygame.image.load(utils.resource_path('assets/0/74.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        75:[pygame.image.load(utils.resource_path('assets/0/75.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        76:[pygame.image.load(utils.resource_path('assets/0/76.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        77:[pygame.image.load(utils.resource_path('assets/0/77.png')).convert_alpha().subsurface((0, 0, 64, 64))],
     },
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -189,6 +225,16 @@ def draw_image_rect(tile, speed):
         gameSurface.blit(tile.frame,
             (tile.rect.x - camera[0] * speed,
             tile.rect.y - camera[1] * speed))
+    elif (tile.type == 6 and tile.typeIdentifier == 0):
+            tile.update()
+            gameSurface.blit(tile.frame,
+                (tile.rect.x - camera[0] * speed,
+                tile.rect.y - camera[1] * speed))
+    elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
+            tile.update()
+            gameSurface.blit(tile.frame,
+                (tile.rect.x - camera[0] * speed,
+                tile.rect.y - camera[1] * speed))
     else:
         gameSurface.blit(types[tile.typeIdentifier][tile.type][0],
             (tile.rect.x - camera[0] * speed,
@@ -443,7 +489,6 @@ def tile_exists(tiles, layer_key, x, y, typeIdentifier, type):
             t.type == type and
             t.typeIdentifier == typeIdentifier
         ):
-            print(t.type)
             return True
     return False
 
@@ -466,6 +511,10 @@ def new_tile(current_tile, tiles):
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 6:
             tile = level.Door(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][6], 1)
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 0 and (type[1] == 74 or type[1] == 75 or type[1] == 76 or type[1] == 77):
+            tile = level.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:

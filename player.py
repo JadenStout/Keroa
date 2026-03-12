@@ -94,14 +94,6 @@ class Player:
         self.keyDelay = 20
 
         self.windPfp = pygame.image.load(utils.resource_path("assets/windPfp.png")).convert_alpha()
-        self.windSheet = pygame.image.load(utils.resource_path("assets/windSheet.png")).convert_alpha()
-        self.windAnimationInfo = {
-            "left": [[64, 64], 13, 0.12],
-            "right": [[64, 64], 13, 0.12],
-            "up": [[64, 64], 12, 0.12],
-            "down": [[64, 64], 12, 0.12]
-        }
-        self.windAnimations = utils.get_sprites(self.windSheet, self.windAnimationInfo)
 
         self.tutorialTextKeyboard = {
             0 : [self.fontBack.render("<- A. (e)", True, (0,0,0)), self.fontFront.render("<- A. (e)", True, (255,255,255))],
