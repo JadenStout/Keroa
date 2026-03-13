@@ -502,24 +502,24 @@ def new_tile(current_tile, tiles):
         if f'layer_{layer}' not in tiles:
             tiles[f'layer_{layer}'] = []
         if type[0] == 1 and type[1] == 1:
-            tile = level.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
+            tile = utils.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 7:
-            tile = level.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7], 1)
+            tile = utils.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7], 1)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 6:
-            tile = level.Door(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][6], 1)
+            tile = utils.Door(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][6], 1)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and (type[1] == 74 or type[1] == 75 or type[1] == 76 or type[1] == 77):
             windDelay = int(input("enter wind delay: "))
-            tile = level.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, windDelay)
+            tile = utils.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, windDelay)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else:
-            tile = level.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0])
+            tile = utils.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
     else:
@@ -541,16 +541,16 @@ def new_tile(current_tile, tiles):
 
             if type[0] == 0 and type[1] == 8: # added for the case where we have certain tyes of rects
                 tiles[f'layer_{layer}'].append(
-                    level.BreakalbeDoor(left, top, w, h, type[1], type[0])
+                    utils.BreakalbeDoor(left, top, w, h, type[1], type[0])
                 )
             elif type[0] == 0 and type[1] == 73:
                 tileKey = int(input("Enter a numerical key for the door: "))
                 tileLevel = input("Enter the level for the door: ")
-                tile = level.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
+                tile = utils.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
                 tiles[f'layer_{layer}'].append(tile)
             else:
                 tiles[f'layer_{layer}'].append(
-                    level.Tile(left, top, w, h, type[1], type[0])
+                    utils.Tile(left, top, w, h, type[1], type[0])
                 )
 
             current_tile = []
@@ -574,11 +574,11 @@ def new_off_grid_tile(tiles):
     layer_key = f"layer_{layer}"
     if not tile_exists(tiles, layer_key, posx, posy, type[0], type[1]):
         if type[0] == 1 and type[1] == 1:
-            tile = level.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
+            tile = utils.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else: # if its not an NPC tile just move on with life
-            tile = level.Tile(posx, posy, w, h, type[1], type[0])
+            tile = utils.Tile(posx, posy, w, h, type[1], type[0])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
 
@@ -597,7 +597,7 @@ def del_tile(current_tile, selected_tile, tiles):
 def load_current_map(current_map_index, camera, player, tiles):
     current_map_index = (current_map_index + 1) % len(map_files)
     map_name = map_files[current_map_index]
-    tiles = level.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name)) # , layer_cache, static_tiles
+    tiles = utils.load_level(extraTypeInfo, types, os.path.join(mapFolder, map_name)) # , layer_cache, static_tiles
     for tile in tiles['layer_0']:
         if (tile.type == 0 and tile.typeIdentifier == 1):
             player.x, player.y = tile.rect.x, tile.rect.y
@@ -629,7 +629,7 @@ while running:
             
             if event.key == pygame.K_RETURN:
                 map_name = input("enter map name: ")
-                level.save_map(f"maps/{map_name}.txt", tiles) #, static_tiles
+                utils.save_map(f"maps/{map_name}.txt", tiles) #, static_tiles
 
             if event.key == pygame.K_RSHIFT and map_files:
                 tiles = load_current_map(current_map_index, camera, player, tiles) #, layer_cache, static_tiles

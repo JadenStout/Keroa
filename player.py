@@ -96,17 +96,17 @@ class Player:
         self.windPfp = pygame.image.load(utils.resource_path("assets/windPfp.png")).convert_alpha()
 
         self.tutorialTextKeyboard = {
-            0 : [self.fontBack.render("<- A. (e)", True, (0,0,0)), self.fontFront.render("<- A. (e)", True, (255,255,255))],
-            1 : [self.fontBack.render("D ->. (e)", True, (0,0,0)), self.fontFront.render("D ->. (e)", True, (255,255,255))],
-            2 : [self.fontBack.render("Space - Jump. (e)", True, (0,0,0)), self.fontFront.render("Space - Jump. (e)", True, (255,255,255))],
-            3 : [self.fontBack.render("RMB grips wall. (e)", True, (0,0,0)), self.fontFront.render("RMB grips wall. (e)", True, (255,255,255))],
-            4 : [self.fontBack.render("LMB grab. (e)", True, (0,0,0)), self.fontFront.render("LMB grab. (e)", True, (255,255, 255))],
+            0 : [self.fontBack.render("press A to move Left (e)", True, (0,0,0)), self.fontFront.render("press A to move Left (e)", True, (255,255,255))],
+            1 : [self.fontBack.render("press D to move Right (e)", True, (0,0,0)), self.fontFront.render("press D to move Right (e)", True, (255,255,255))],
+            2 : [self.fontBack.render("press SPACE to jump (e)", True, (0,0,0)), self.fontFront.render("press SPACE to jump (e)", True, (255,255,255))],
+            3 : [self.fontBack.render("Right Click to grab on walls (e)", True, (0,0,0)), self.fontFront.render("Right Click to grab on walls (e)", True, (255,255,255))],
+            4 : [self.fontBack.render("Left Click to grab (e)", True, (0,0,0)), self.fontFront.render("Left Click to grab (e)LMB grab. (e)", True, (255,255, 255))],
         }
         self.tutorialTextController = {
-            0 : [self.fontBack.render("<- Left joystick ->. (A)", True, (0,0,0)), self.fontFront.render("<- Left joystick ->. (A)", True, (255,255,255))],
-            1 : [self.fontBack.render("A - Jump. (A)", True, (0,0,0)), self.fontFront.render("A - Jump. (A)", True, (255,255,255))],
-            2 : [self.fontBack.render("RB grips wall. (A)", True, (0,0,0)), self.fontFront.render("RB grips wall. (A)", True, (255,255,255))],
-            3 : [self.fontBack.render("RT grab. (A)", True, (0,0,0)), self.fontFront.render("RT grab. (A)", True, (255,255,255))],
+            0 : [self.fontBack.render("Use the left joystick to move left and right (A)", True, (0,0,0), None, self.window_size[0] - 200), self.fontFront.render("Use the left joystick to move left and right (A)", True, (255,255,255), None, self.window_size[0] - 200)],
+            1 : [self.fontBack.render("Press A to Jump (A)", True, (0,0,0)), self.fontFront.render("Press A to Jump (A)", True, (255,255,255))],
+            2 : [self.fontBack.render("Use RB to grab on walls (A)", True, (0,0,0)), self.fontFront.render("Use RB to grab on walls (A)", True, (255,255,255))],
+            3 : [self.fontBack.render("Use RT to grab (A)", True, (0,0,0)), self.fontFront.render("Use RT to grab (A)", True, (255,255,255))],
         }
 
         self.spawnKey = 0
@@ -234,19 +234,24 @@ class Player:
                 for sound in self.sounds["jump"]:
                     sound.stop()
                 self.sounds["jump"][utils.random.randint(0,3)].play()
-        if jump_pressed:
+        if self.jump_pressed:
             if self.wallStick:
                 for sound in self.sounds["wall_jump"]:
                     sound.stop()
                 self.sounds["wall_jump"][utils.random.randint(0,3)].play()
 
     def update(self, dt, keys, tiles, controller, mouse, camera):
-        jump_down = keys[pygame.K_SPACE] or (controller != None and controller.get_button(0))
+        if controller != None:
+            jump_down = controller.get_button(0)
+        else:
+            jump_down = keys[pygame.K_SPACE]
+
         if jump_down:
-            print("jumping")
-        jump_pressed = jump_down and not self.jumpWasDown
+            print("jump down")
+
+        self.jump_pressed = jump_down and not self.jumpWasDown
         self.jumpWasDown = jump_down
-        self.update_sounds(jump_down, jump_pressed)
+        self.update_sounds(jump_down, self.jump_pressed)
         
         if self.spawnDelay >= 0:
             self.spawnDelay -= 1
@@ -295,7 +300,7 @@ class Player:
 
             # --- MOUSE BOOST LOGIC ---
 
-            if jump_pressed:
+            if self.jump_pressed:
                 # Player center in world space
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
 
@@ -359,13 +364,16 @@ class Player:
                 else:
                     self.attackRect = None
         else:
+            print("controller is alive")
             if self.current_animation != "respawn" and self.current_animation != "dead":
-                jump_down = controller.get_button(0)
+                print("player is alive")
                 self.grip = controller.get_button(5)
-                jump_pressed = jump_down and not self.jumpWasDown
-                self.jumpWasDown = jump_down
 
-                if jump_pressed and self.on_ground and not self.keyDelay > 0:
+                print(self.keyDelay)
+                print(self.jump_pressed)
+                print(self.on_ground)
+                if self.jump_pressed and self.on_ground and not self.keyDelay > 0:
+                    print("jumped")
                     self.keyDelay = 10
                     self.velocity.y = -self.jump_power
                     self.on_ground = False

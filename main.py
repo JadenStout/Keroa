@@ -1,7 +1,6 @@
 import pygame, sys, utils, random, os
 from player import Player
 from items import Barrel, Item
-import level
 
 class Game():
     def __init__(self):
@@ -94,8 +93,23 @@ class Game():
                     "idle": [[64, 64], 1, 0.12],
                     "closing": [[64, 64], 10, 0.2],
                     "closed": [[64, 64], 1, 0.12]
-                }
-                
+                },
+                74: {
+                    "playing": [[64, 64], 14, 0.12],
+                    "idle": [[64, 64], 1, 0.2],
+                },
+                75: {
+                    "playing": [[64, 64], 14, 0.12],
+                    "idle": [[64, 64], 1, 0.2],
+                },
+                76: {
+                    "playing": [[64, 64], 13, 0.12],
+                    "idle": [[64, 64], 1, 0.2],
+                },
+                77: {
+                    "playing": [[64, 64], 13, 0.12],
+                    "idle": [[64, 64], 1, 0.2],
+                },
             },
             1: {
                 0: {
@@ -384,7 +398,7 @@ class Game():
         self.pickup_delay = 20
 
     def load_level(self, newLevel):
-        self.tiles = level.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
+        self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
         
         self.sorted_layers = sorted(
             self.tiles.keys(),
@@ -468,6 +482,11 @@ class Game():
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
         elif (tile.type == 6 and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
+        elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
             tile.update()
             self.gameSurface.blit(tile.frame,
                 (tile.rect.x - self.camera[0] * speed,

@@ -1,4 +1,6 @@
-import pygame, os, sys, random, level
+import pygame, os, sys, random
+from level import *
+from entities import *
 
 image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -543,3 +545,129 @@ def draw_mouse(realmx, realmy, surface, controller, clicking):
         pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 8, 1)
         if clicking:
             pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 4)
+
+# ---------------------------------------------------------- Helper function for loading levels -------
+def load_level(extraTypeInfo, types, filename="maps/map.txt"):
+    
+    # all layer variables
+    tiles = {}
+    #layer_cache = {} # stores static layers
+    current_layer = None
+
+    # opens the current map file
+    with open(utils.resource_path(filename), "r") as f:
+        # loops through every link
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            
+            # strips each line if it has a layer it will initialize one
+            if line.startswith("layer_"):
+                current_layer = line
+                if current_layer not in tiles:
+                    tiles[current_layer] = []
+                continue
+            
+            parts = line.split(",")
+
+            # first 7 are integers
+            x, y, w, h, type, typeIdentifier, scale = map(int, parts[:7])
+
+            key = None
+
+            if type == 73 and typeIdentifier == 0:
+                key = int(parts[7])  # leave as string
+                level = parts[8]
+            if type == 74 or type == 75 or type == 76 or type == 77:
+                windDelay = int(parts[7])
+
+            if typeIdentifier == 1 and type == 1: # 1, 1 is the ElderToad type and an entity
+                tile = ElderToad(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
+                tile.image_type = True
+
+            elif typeIdentifier == 0 and type == 7: # 0, 7 is the Lever type and a block
+                tile = Lever(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
+                tile.image_type = True
+
+            elif typeIdentifier == 0 and type == 6: # 0, 7 is the Lever type and a block
+                tile = Door(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
+                tile.image_type = True
+            
+            elif typeIdentifier == 0 and type == 73: # 0, 7 is the Lever type and a block
+                tile = SectioningDoor(x, y, w, h, type, typeIdentifier, scale, key, level)
+
+            elif typeIdentifier == 0 and (type == 74 or type == 75 or type == 76 or type == 77): # 0, 7 is the Lever type and a block
+                tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale, windDelay)
+                tile.image_type = True
+
+            else: # any non custom tiles are made below
+                tile = Tile(x, y, w, h, type, typeIdentifier, scale)
+                tile.image_type = type in utils.image_types[typeIdentifier]
+                if typeIdentifier == 1 and type == 0:
+                    tile.visible = False
+
+                # if the tile is an image and not animated or not changing it is listed below (the lever and the door etc...)
+                #if tile.image_type and tile.typeIdentifier == 0 and tile.type not in (6, 7):
+                #    tile.static = True
+
+            tiles[current_layer].append(tile)
+
+    # adds new layers if not previously defined
+    #static_tiles = {layer: [] for layer in tiles}
+    
+    # adds statically defined tiles into the new layers
+    for layer in tiles:
+        #for tile in tiles[layer]:
+            #if tile.static:
+                #static_tiles[layer].append(tile)
+
+        # only adds tiles to the tiles list if it is not static (may be changed in future versions)
+        tiles[layer] = [t for t in tiles[layer] if not t.static]
+
+    # builds the layer_cache to have a surface and offset (due to tiles being off the map)
+    #for layer in static_tiles:
+        #if static_tiles[layer]:
+            #surf, offset = utils.build_layer_surface(layer, static_tiles, types)
+            #layer_cache[layer] = {
+                #"surface": surf,
+                #"offset": offset
+            #}
+
+    return tiles #, layer_cache, static_tiles
+
+# ----------------------------------------------------------- Helper function for saving levels -------
+def save_map(filename, tiles):
+    # creates a new map file in the map fodler
+    with open(filename, "w") as f:
+        # sorts each layer for rendering
+        for layer in sorted(tiles.keys()):
+            f.write(f"{layer}\n")
+            # if the layer is not in the static tiles create a new one
+            #if layer not in static_tiles:
+                #static_tiles[layer] = []
+            # loops through both the static_tiles and the regular tiles because we need to save both
+            for tile in tiles[layer]:
+                # uploads the tiles attributes to the row
+                f.write(
+                    f"{tile.rect.x},{tile.rect.y},"
+                    f"{tile.rect.w},{tile.rect.h},"
+                    f"{tile.type},{tile.typeIdentifier},"
+                    f"{tile.scale}"
+                )
+
+                if tile.type == 73 and tile.typeIdentifier == 0:
+                    f.write(
+                        f",{tile.key},{tile.level}\n"
+                    )
+                if (tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0:
+                    f.write(
+                        f",{tile.delay}\n"
+                    )
+                else:
+                    f.write(
+                        f"\n"
+                    )
+                    
+            # moves down 1 row
+            f.write("\n")
