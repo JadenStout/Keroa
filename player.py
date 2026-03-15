@@ -43,6 +43,7 @@ class Player:
         self.startDelay = 200 # - may be removed later for a tutorial completion? Or beggining story
         self.hearts = utils.get_sprites(health_sheet, self.health_info)
         
+        self.currentAttackAnimation = "handLeft"
         self.current_animation = "dead"
         self.frame_index = 0
 
@@ -59,9 +60,12 @@ class Player:
         self.weapon_frame_index = 0
 
         self.attackAnimations = utils.get_sprites(
-            pygame.image.load(utils.resource_path(f"assets\weaponSlash.png")).convert_alpha(),
+            pygame.image.load(utils.resource_path(f"assets\playerHands.png")).convert_alpha(),
             {
-                "SlashBasic": [[110, 30], 6, 0.12] 
+                "handLeft": [[90, 73], 7, 0.17],
+                "handRight": [[90, 73], 7, 0.17],
+                "handDown": [[49, 81], 5, 0.17],
+                "handUp": [[46, 98], 5, 0.17],
             }
         )
 
@@ -246,9 +250,6 @@ class Player:
         else:
             jump_down = keys[pygame.K_SPACE]
 
-        if jump_down:
-            print("jump down")
-
         self.jump_pressed = jump_down and not self.jumpWasDown
         self.jumpWasDown = jump_down
         self.update_sounds(jump_down, self.jump_pressed)
@@ -353,27 +354,31 @@ class Player:
                     self.velocity.y = -self.jump_power
                     self.on_ground = False
 
-                if self.left_clicked() and self.attackCooldown == self.attackCooldownMax:
+                if self.left_clicked() and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
                     self.attackCooldown = 0
+                    self.weapon_frame_index = 0
                     if self.upAttack != None:
-                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 32, self.attackSize)
-                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 32, 32, self.attackSize)
+                        if self.upAttack:
+                            self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 32, self.attackSize)
+                            self.currentAttackAnimation = "handUp"
+                        if not self.upAttack:
+                            self.attackRect = pygame.Rect(self.x, self.y + 32, 32, self.attackSize)
+                            self.currentAttackAnimation = "handDown"
                     else:
-                        if self.facing_right: self.attackRect = pygame.Rect(self.x+32, self.y, self.attackSize, 32)
-                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 32)
-                else:
-                    self.attackRect = None
+                        if self.facing_right:
+                            self.attackRect = pygame.Rect(self.x+32, self.y, self.attackSize, 32)
+                            self.currentAttackAnimation = "handRight"
+                        if not self.facing_right:
+                            self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 32)
+                            self.currentAttackAnimation = "handLeft"
         else:
-            print("controller is alive")
             if self.current_animation != "respawn" and self.current_animation != "dead":
-                print("player is alive")
                 self.grip = controller.get_button(5)
 
                 print(self.keyDelay)
                 print(self.jump_pressed)
                 print(self.on_ground)
                 if self.jump_pressed and self.on_ground and not self.keyDelay > 0:
-                    print("jumped")
                     self.keyDelay = 10
                     self.velocity.y = -self.jump_power
                     self.on_ground = False
@@ -402,17 +407,24 @@ class Player:
                 else:
                     self.upAttack = None
 
-                if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax:
+                if self.left_trigger() and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
                     controller.rumble(10, 20, 100)
                     self.attackCooldown = 0
+                    self.weapon_frame_index = 0
                     if self.upAttack != None:
-                        if self.upAttack: self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
-                        if not self.upAttack: self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                        if self.upAttack: 
+                            self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                            self.currentAttackAnimation = "handUp"
+                        if not self.upAttack:
+                            self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                            self.currentAttackAnimation = "handDown"
                     else:
-                        if self.facing_right: self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
-                        if not self.facing_right: self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
-                else:
-                    self.attackRect = None 
+                        if self.facing_right: 
+                            self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                            self.currentAttackAnimation = "handRight"
+                        if not self.facing_right:
+                            self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+                            self.currentAttackAnimation = "handLeft"
 
         if self.keyDelay > 0: self.keyDelay -= 1
 
@@ -487,7 +499,7 @@ class Player:
 
                 if tiles['layer_0'][self.ground_tile].timer <= 0:
                     self.on_ground = False
-                    self.ground_tile = None      
+                    self.ground_tile = None
 
     def move(self, dt, tiles):
         self.x += self.velocity.x * dt
@@ -572,11 +584,14 @@ class Player:
         frame = frame_list[int(self.frame_index)]
         ui_stacked_items = {}
 
+        maxWeaponFrame = len(self.attackAnimations[self.currentAttackAnimation])
+
         if self.weapon_frame_index != None:
             self.weapon_frame_index += 0.5
 
-            if self.weapon_frame_index == 5:
-                self.weapon_frame_index = None      
+            if self.weapon_frame_index >= maxWeaponFrame:
+                self.weapon_frame_index = None    
+                self.attackRect = None  
         
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
@@ -584,13 +599,19 @@ class Player:
 
         if self.current_animation == "respawn" or self.current_animation == "dead":
             self.weapon_frame_index = None
-        if self.weapon_frame_index != None and self.weapon_frame_index <= 5:
-            if not self.facing_right:
-                surf.blit(pygame.transform.flip(self.attackAnimations["SlashBasic"][int(self.weapon_frame_index)], False, False), (self.rect.x - camera[0] - 58, self.rect.y - camera[1] + 17))
+        
+        if self.weapon_frame_index != None and self.weapon_frame_index <= maxWeaponFrame and self.attackRect != None:
+            spacing = 20
+            anim = self.attackAnimations[self.currentAttackAnimation][int(self.weapon_frame_index)]
+            if self.upAttack != None:
+                if self.upAttack:
+                    surf.blit(anim, (self.attackRect.x - camera[0], self.attackRect.y - camera[1] - spacing))
+                if not self.upAttack:
+                    surf.blit(anim, (self.attackRect.x - camera[0], self.attackRect.y - camera[1] + spacing))
             else:
-                surf.blit(pygame.transform.flip(self.attackAnimations["SlashBasic"][int(self.weapon_frame_index)], True, False), (self.rect.x - camera[0] + 10, self.rect.y - camera[1] + 17))
-
-        if self.attackRect:
-            self.weapon_frame_index = 0
+                if self.facing_right:
+                    surf.blit(anim, (self.attackRect.x - camera[0] + spacing, self.attackRect.y - camera[1]))
+                elif not self.facing_right:
+                    surf.blit(anim, (self.attackRect.x - camera[0] - spacing, self.attackRect.y - camera[1]))
 
         return  ui_stacked_items

@@ -101,6 +101,7 @@ layerToTile = False
 current_tile = []
 selected_tile = None
 image_type = False
+flip = False
 
 layer_cache = {}
 
@@ -164,6 +165,12 @@ extraTypeInfo = {
         1: {
             "idle": [[97, 92], 1, 0.12],
             "blink": [[97, 92], 4, 0.12]
+        },
+        2: {
+            "idle": [[67, 53], 1, 0.12],
+            "charging": [[67, 53], 7, 0.12],
+            "dying": [[67, 53], 5, 0.12],
+            "dead": [[67, 53], 5, 0.12],
         }
     }
 }
@@ -189,7 +196,8 @@ types = {
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
         # gets the first image from the entities animation
-        1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), extraTypeInfo[1][1])["idle"][0]]
+        1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), extraTypeInfo[1][1])["idle"][0]],
+        2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), extraTypeInfo[1][2])["idle"][0]]
     }
 }
 
@@ -220,6 +228,8 @@ def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
         tile.display_text(screenWidth, screenHeight)
+    if (tile.type == 2 and tile.typeIdentifier == 1):
+        tile.update(dt, gameSurface, camera, tiles)
     elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
         gameSurface.blit(tile.frame,
@@ -505,6 +515,10 @@ def new_tile(current_tile, tiles):
             tile = utils.ElderToad(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 1 and type[1] == 2:
+            tile = utils.Pig(posx, posy, 67, 53, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 7:
             tile = utils.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7], 1)
             tile.image_type = True
@@ -577,6 +591,10 @@ def new_off_grid_tile(tiles):
             tile = utils.ElderToad(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 1 and type[1] == 2:
+            tile = utils.Pig(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
         else: # if its not an NPC tile just move on with life
             tile = utils.Tile(posx, posy, w, h, type[1], type[0])
             tile.image_type = True
@@ -617,6 +635,10 @@ while running:
     else:
         image_type = False
 
+    if selected_tile != None:
+        if selected_tile[1].typeIdentifier == 1:
+            selected_tile[1].facingRight = flip
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
@@ -645,6 +667,9 @@ while running:
 
             if event.key == pygame.K_DOWN and type[1] > 0:
                 type[1] -= 1
+            
+            if event.key == pygame.K_f:
+                flip = not flip
 
         if event.type == pygame.MOUSEBUTTONDOWN:
             clicking = True

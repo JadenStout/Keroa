@@ -118,6 +118,12 @@ class Game():
                 1: {
                     "idle": [[97, 92], 1, 0.12],
                     "blink": [[97, 92], 4, 0.12]
+                },
+                2: {
+                    "idle": [[67, 53], 1, 0.12],
+                    "charging": [[67, 53], 7, 0.15],
+                    "dying": [[67, 53], 5, 0.12],
+                    "dead": [[67, 53], 5, 0.12],
                 }
             }
         }
@@ -138,8 +144,8 @@ class Game():
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
-                # gets the first image from the entities animation
-                1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), self.extraTypeInfo[1][1])["idle"][0]]
+                1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), self.extraTypeInfo[1][1])["idle"][0]],
+                2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), self.extraTypeInfo[1][2])["idle"][0]]
             }
         }
 
@@ -469,13 +475,18 @@ class Game():
         mx, my = pygame.mouse.get_pos()
         return mx / self.scaleX, my / self.scaleY
 
-    def draw_image_rect(self, tile, speed):
+    def draw_image_rect(self, dt, tile, speed):
         if not tile.visible:
             return
         
         if (tile.type == 1 and tile.typeIdentifier == 1):
             tile.update(self.gameSurface, self.camera)
             self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
+        elif (tile.type == 2 and tile.typeIdentifier == 1):
+            tile.mechanics(self.player)
+            tile.update(dt, self.gameSurface, self.camera, self.tiles)
+            if self.player.attackRect != None and self.player.attackRect.colliderect(tile.rect):
+                tile.health = 0
         elif (tile.type == 7 and tile.typeIdentifier == 0):
             tile.update()
             self.gameSurface.blit(tile.frame,
@@ -527,7 +538,7 @@ class Game():
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
                     tile.hit()
 
-    def handle_specific_tile_graphics(self, tile, speed):
+    def handle_specific_tile_graphics(self, dt, tile, speed):
         if tile.type == 8 and tile.typeIdentifier == 0 and (tile.damaged or tile.health <= 0): # - Breakable Door when Hit ----
             pygame.draw.rect(
                 self.gameSurface,
@@ -542,7 +553,7 @@ class Game():
             tile.damaged = False
         else:
             if tile.image_type:
-                self.draw_image_rect(tile, speed)
+                self.draw_image_rect(dt, tile, speed)
                 return
             self.draw_tile_rect(tile, speed)
 
@@ -556,7 +567,7 @@ class Game():
             (offset[0] -self.camera[0] * speed,
             offset[1] -self.camera[1] * speed))
 
-    def render_tiles(self, mpos):
+    def render_tiles(self, dt):
         # sort layers numerically so draw order is correct
 
         for layer_name in self.sorted_layers:
@@ -573,7 +584,7 @@ class Game():
                     continue
                 
                 self.handle_specific_tiles(layer_name, num, tile)
-                self.handle_specific_tile_graphics(tile, speed)
+                self.handle_specific_tile_graphics(dt, tile, speed)
 
             # --- draw player exactly at layer 0 ---
             if layer_index == 0:
@@ -595,8 +606,8 @@ class Game():
                 for textName, textData in state.items():
                     self.window.blit(textData[0], textData[1])
 
-    def render_game(self, mx, my, last_stack):
-        self.render_tiles((mx, my))
+    def render_game(self, dt, last_stack):
+        self.render_tiles(dt)
         self.gameEmitter.draw(self.gameSurface, self.camera)
         if self.lightingEnabled:
             self.darkness.begin()
@@ -606,7 +617,7 @@ class Game():
         if last_stack != self.ui_stack:
             self.draw_ui()
 
-    def render_graphics(self, mx, my):
+    def render_graphics(self, dt):
         self.window.fill((0,0,0))
         self.gameSurface.fill((87, 130, 220))
         last_stack = self.ui_stack.copy()
@@ -614,7 +625,7 @@ class Game():
         realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
-            self.render_game(mx, my, last_stack)
+            self.render_game(dt, last_stack)
 
         elif self.state == "MainMenuState":
             self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
@@ -745,7 +756,7 @@ class Game():
         if self.player.inventory["secondary slot"] != 0:
             self.player.inventory["secondary slot"].update(self.rainTimer)
 
-        self.render_graphics(mx, my)
+        self.render_graphics(dt)
 
         scaled = pygame.transform.scale(
             self.gameSurface,
@@ -819,7 +830,7 @@ class Game():
                     if buttonName == "quitButton" and button.colliding:
                         self.running = False
 
-                self.render_graphics(mx, my)
+                self.render_graphics(dt)
                 pygame.display.flip()
             
             elif self.state == "SettingState":
@@ -861,7 +872,7 @@ class Game():
                         self.scaleX = self.screenWidth  / self.gameWidth
                         self.scaleY = self.screenHeight / self.gameHeight
                 
-                self.render_graphics(mx, my)
+                self.render_graphics(dt)
                 pygame.display.flip()
                 
             elif self.state == "InGameStateSettings":
@@ -886,7 +897,7 @@ class Game():
                         self.controllerDelay = 30
                         self.selectionIndex = 0
 
-                self.render_graphics(mx, my)
+                self.render_graphics(dt)
                 pygame.display.flip()
 
             elif self.state == "WorldSelectionState":
@@ -915,7 +926,7 @@ class Game():
                         self.controllerDelay = 30
                         self.selectionIndex = 0
 
-                self.render_graphics(mx, my)
+                self.render_graphics(dt)
                 pygame.display.flip()
 
 if __name__ == "__main__":
