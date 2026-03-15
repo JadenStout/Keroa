@@ -62,10 +62,10 @@ class Player:
         self.attackAnimations = utils.get_sprites(
             pygame.image.load(utils.resource_path(f"assets\playerHands.png")).convert_alpha(),
             {
-                "handLeft": [[90, 73], 7, 0.17],
-                "handRight": [[90, 73], 7, 0.17],
-                "handDown": [[49, 81], 5, 0.17],
-                "handUp": [[46, 98], 5, 0.17],
+                "handLeft": [[90, 73], 7, 0.15],
+                "handRight": [[90, 73], 7, 0.15],
+                "handDown": [[49, 81], 5, 0.15],
+                "handUp": [[46, 98], 5, 0.15],
             }
         )
 
@@ -587,7 +587,7 @@ class Player:
         maxWeaponFrame = len(self.attackAnimations[self.currentAttackAnimation])
 
         if self.weapon_frame_index != None:
-            self.weapon_frame_index += 0.5
+            self.weapon_frame_index += 0.4
 
             if self.weapon_frame_index >= maxWeaponFrame:
                 self.weapon_frame_index = None    
@@ -603,15 +603,13 @@ class Player:
         if self.weapon_frame_index != None and self.weapon_frame_index <= maxWeaponFrame and self.attackRect != None:
             spacing = 20
             anim = self.attackAnimations[self.currentAttackAnimation][int(self.weapon_frame_index)]
-            if self.upAttack != None:
-                if self.upAttack:
-                    surf.blit(anim, (self.attackRect.x - camera[0], self.attackRect.y - camera[1] - spacing))
-                if not self.upAttack:
-                    surf.blit(anim, (self.attackRect.x - camera[0], self.attackRect.y - camera[1] + spacing))
-            else:
-                if self.facing_right:
-                    surf.blit(anim, (self.attackRect.x - camera[0] + spacing, self.attackRect.y - camera[1]))
-                elif not self.facing_right:
-                    surf.blit(anim, (self.attackRect.x - camera[0] - spacing, self.attackRect.y - camera[1]))
+            if self.currentAttackAnimation == "handUp":
+                surf.blit(anim, (self.x - camera[0] + 9, self.rect.top - camera[1] - 98))
+            if self.currentAttackAnimation == "handDown":
+                surf.blit(anim, (self.x - camera[0] + 8, self.rect.bottom - camera[1]))
+            if self.currentAttackAnimation == "handRight":
+                surf.blit(anim, (self.rect.right - camera[0] - 20, self.y - camera[1]))
+            if self.currentAttackAnimation == "handLeft":
+                surf.blit(anim, (self.rect.left - camera[0] - 70, self.y - camera[1]))
 
         return  ui_stacked_items

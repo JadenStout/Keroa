@@ -53,10 +53,10 @@ class Game():
                 pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/3.wav")),
             ],
             "wall_jump": [
-                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/0.wav")),
-                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/1.wav")),
-                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/2.wav")),
-                pygame.mixer.Sound(utils.resource_path("assets/sounds/wall_jump/3.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/0.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/1.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/2.wav")),
+                pygame.mixer.Sound(utils.resource_path("assets/sounds/jump/3.wav")),
             ],
             "landing": [
                 pygame.mixer.Sound(utils.resource_path("assets/sounds/grass_land_hard/0.wav"))

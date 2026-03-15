@@ -240,7 +240,7 @@ class SectioningDoor(Tile):
 # ----------------------------------------------- Unused class for changing states (not levels) -------
 class State: # not currently used in the project
     def __init__(self, stateName):
-        self.tiles = load_level(f"maps/{stateName}.txt")
+        self.tiles = utils.load_level(f"maps/{stateName}.txt")
         self.player = False
 
 # ------------------------------------------------------------ Unused class for managing states -------
