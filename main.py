@@ -387,15 +387,6 @@ class Game():
                     "icon": [[19, 21], 1, 0.12]
                 },
                 [0,0]
-             ],
-             "bigsword": [
-                "BigSword", 
-                {
-                    0: [[32, 32], 1, 0.12],
-                    1: [[55, 39], 1, 0.2],
-                    "icon": [[32, 32], 1, 0.12]
-                },
-                [0,0]
              ]
         }
 
@@ -468,8 +459,6 @@ class Game():
             if not item.inInventory:
                 if item.name == "Barrel":
                     self.ui_stack[3] = item.render(self.gameSurface, self.camera, False)
-                if item.name == "BigSword":
-                    self.ui_stack[4] = item.render(self.gameSurface, self.camera, False)
 
     def get_game_mouse_pos(self):
         mx, my = pygame.mouse.get_pos()
@@ -531,7 +520,7 @@ class Game():
                     tile.textCounter += 1
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
             if tile.type == 7 and tile.typeIdentifier == 0 and self.player.on_ground: # --------------------------------- Lever ----
-                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed" and self.player.inventory["active slot"] != 0:
+                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed":
                     tile.hit()
                     self.tiles['layer_0'][num-1].open()
             if tile.type == 8 and tile.typeIdentifier == 0: # --------------------------------------------- Breakable Door ----
@@ -764,7 +753,6 @@ class Game():
         )
         self.window.blit(scaled, (0, 0))
         self.player.draw_health(self.window)
-        self.player.draw_ui(self.window, self.controller)
         pygame.display.flip()
 
     def update(self):
@@ -913,13 +901,6 @@ class Game():
                                     [32, 39],
                                     pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
                                     self.controller),
-                                Item(
-                                    self.itemInfo["bigsword"],
-                                    [920, 295],
-                                    [32, 32],
-                                    pygame.image.load(utils.resource_path('assets/items/BigSword.png')).convert_alpha(),
-                                    self.controller
-                                )
                                 ]
                         self.load_level(False)
                         self.state = "GameState"

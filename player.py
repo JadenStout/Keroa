@@ -196,23 +196,7 @@ class Player:
         pass
 
     def draw_ui(self, surf, controller):
-        padding = 40
-        windPfpScaled = pygame.transform.scale(self.windPfp, (self.windPfp.get_width()*3, self.windPfp.get_height()*3))
-        backgroundSurface = pygame.Surface((surf.get_width(), windPfpScaled.get_height() + (padding*2)), pygame.SRCALPHA)
-        backgroundSurface.fill((0,0,0,120))
-
-        if controller != None:
-            if self.tutorialIndex < 4:
-                surf.blit(backgroundSurface, (0, surf.get_height() - windPfpScaled.get_height() - (padding * 2)))
-                surf.blit(windPfpScaled, (padding, surf.get_height() - windPfpScaled.get_height() - padding))
-                surf.blit(self.tutorialTextController[self.tutorialIndex][0], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
-                surf.blit(self.tutorialTextController[self.tutorialIndex][1], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
-        else:
-            if self.tutorialIndex < 5:
-                surf.blit(backgroundSurface, (0, surf.get_height() - windPfpScaled.get_height() - (padding * 2)))
-                surf.blit(windPfpScaled, (padding, surf.get_height() - windPfpScaled.get_height() - padding))
-                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex][0], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
-                surf.blit(self.tutorialTextKeyboard[self.tutorialIndex][1], (windPfpScaled.get_width() + (padding*2),surf.get_height() - windPfpScaled.get_height() - padding))
+        pass
 
     def update_health(self):
         self.health_images = []
