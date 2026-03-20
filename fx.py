@@ -38,6 +38,9 @@ class Spark():
         self.scale = scale
         self.color = color
         self.alive = True
+        self.speedRate = 0.3
+        self.angleRate = 0.1
+        self.soul = False
 
     def point_towards(self, angle, rate):
         rotate_direction = ((angle - self.angle + math.pi * 3) % (math.pi * 2)) - math.pi
@@ -67,21 +70,30 @@ class Spark():
         self.loc[0] += movement[0]
         self.loc[1] += movement[1]
 
-        self.speed -= 0.3
+        self.speed -= self.speedRate
 
         if self.speed <= 0:
             self.alive = False
 
     def draw(self, surf, offset=[0, 0]):
         if self.alive:
-            points = [
-                [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
-                [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
-                [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 3.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 3.5],
-                [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
+            
+            if self.soul:
+                points = [
+                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
+                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.2, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2],
+                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 1.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 1.5],
+                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.2, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2],
+                ]
+                pygame.draw.circle(surf, (255,255,255), [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale], 0.8*self.speed)
+            else:
+                points = [
+                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
+                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
+                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 3.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 3.5],
+                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
                 ]
             pygame.draw.polygon(surf, self.color, points)
-
 
 class Emitter:
     def __init__(self, gravity=0.1):
@@ -172,7 +184,7 @@ class Emitter:
                     self.particles.remove(particle)
 
 emitter = Emitter(0.1)
-emitter.state = "spark"
+emitter.state = "soul"
 
 sparks = []
 
@@ -192,8 +204,12 @@ while running:
     if emitter.state == "soul" or emitter.state == "spark":
         for i, spark in sorted(enumerate(sparks), reverse=True):
             if emitter.state == "soul":
-                spark.velocity_adjust(1, 1, 7, 2) # soul setting
-            spark.move(1)
+                spark.speedRate = 0.2
+                spark.soul = True
+                spark.velocity_adjust(1.2, 1, 7, 2) # soul setting
+                spark.move(0.5)
+            else:
+               spark.move(1) 
             spark.draw(screen)
             if not spark.alive:
                 sparks.pop(i)
