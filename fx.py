@@ -30,14 +30,13 @@ class Particle:
         self.y += self.vel[1]
         self.vel[1] += gravity
 
-class Spark:
-    def __init__(self, loc, angle, speed, color, scale):
-        self.x = loc[0]
-        self.y = loc[1]
+class Spark():
+    def __init__(self, loc, angle, speed, color, scale=1):
+        self.loc = loc
         self.angle = angle
         self.speed = speed
-        self.color = color
         self.scale = scale
+        self.color = color
         self.alive = True
 
     def point_towards(self, angle, rate):
@@ -45,9 +44,8 @@ class Spark:
         try:
             rotate_sign = abs(rotate_direction) / rotate_direction
         except ZeroDivisionError:
-            rotate_sign = 1
-
-        if abs(rotate_sign) == 0:
+            rotate_sing = 1
+        if abs(rotate_direction) < rate:
             self.angle = angle
         else:
             self.angle += rate * rotate_sign
@@ -55,31 +53,35 @@ class Spark:
     def calculate_movement(self, dt):
         return [math.cos(self.angle) * self.speed * dt, math.sin(self.angle) * self.speed * dt]
 
+
+    # gravity and friction
+    def velocity_adjust(self, friction, force, terminal_velocity, dt):
+        movement = self.calculate_movement(dt)
+        movement[1] = min(terminal_velocity, movement[1] + force * dt)
+        movement[0] *= friction
+        self.angle = math.atan2(movement[1], movement[0])
+        # if you want to get more realistic, the speed should be adjusted here
+
     def move(self, dt):
         movement = self.calculate_movement(dt)
-        self.x += movement[0]
-        self.y += movement[1]
-        self.angle += 0.1
-        self.speed -= 0.1
+        self.loc[0] += movement[0]
+        self.loc[1] += movement[1]
+
+        self.speed -= 0.3
 
         if self.speed <= 0:
             self.alive = False
 
-    def adjust_velocity(self, friction, force, term_vel, dt):
-        movement = self.calculate_movement(dt)
-        self.y = min(term_vel, self.y + force * dt)
-        self.x *= friction
-        self.angle = math.atan2(self.y, self.x)
+    def draw(self, surf, offset=[0, 0]):
+        if self.alive:
+            points = [
+                [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
+                [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
+                [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 3.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 3.5],
+                [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
+                ]
+            pygame.draw.polygon(surf, self.color, points)
 
-    def draw(self, surf):
-        points = [
-            [self.x + math.cos(self.angle) * self.speed * self.scale, self.y + math.sin(self.angle) * self.speed * self.scale],
-            [self.x + math.cos(self.angle + math.pi/2) * self.speed * self.scale * 0.3, self.y + math.sin(self.angle + math.pi/2) * self.speed * self.scale * 0.3],
-            [self.x - math.cos(self.angle) * self.speed * self.scale * 3.5, self.y - math.sin(self.angle) * self.speed * self.scale * 3.5],
-            [self.x + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3, self.y - math.sin(self.angle) * self.speed * self.scale * 0.3]
-        ]
-
-        pygame.draw.polygon(surf, self.color, points)
 
 class Emitter:
     def __init__(self, gravity=0.1):
@@ -170,7 +172,7 @@ class Emitter:
                     self.particles.remove(particle)
 
 emitter = Emitter(0.1)
-emitter.state = "water"
+emitter.state = "spark"
 
 sparks = []
 
@@ -187,12 +189,14 @@ while running:
     if emitter.state == "wind":
         emitter.make_wind()
 
-    for i, spark in sorted(enumerate(sparks), reverse=True):
-        print("sparks")
-        spark.move(dt)
-        spark.draw(screen)
-        if not spark.alive:
-            sparks.pop(i)
+    if emitter.state == "soul" or emitter.state == "spark":
+        for i, spark in sorted(enumerate(sparks), reverse=True):
+            if emitter.state == "soul":
+                spark.velocity_adjust(1, 1, 7, 2) # soul setting
+            spark.move(1)
+            spark.draw(screen)
+            if not spark.alive:
+                sparks.pop(i)
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -202,9 +206,9 @@ while running:
                 # water
                 if emitter.state == "water":
                     emitter.make_splash()
-                else:
+                elif emitter.state == "soul" or emitter.state == "spark":
                     for num in range(0, 10):
-                        sparks.append(Spark((mpos[0], mpos[1]), math.radians(random.randint(0, 360)), random.randint(3, 6), (255,255,255), 2))
+                        sparks.append(Spark([mpos[0], mpos[1]], math.radians(random.randint(0, 360)), random.randint(6, 10), (255,255,255), 2))
 
     pygame.display.flip()
 
