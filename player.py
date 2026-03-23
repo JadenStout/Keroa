@@ -1,5 +1,6 @@
 import utils
 import pygame
+from effects import *
 
 # ----------------------------------------------- This is self explanatory but it is the player -------
 class Player:
@@ -88,6 +89,11 @@ class Player:
         self.window_size = window_size
 
         self.health_images = []
+
+        self.emitter = Emitter(0.1)
+        self.sparks = []
+        self.emitter.state = "dirt"
+
         for i in range(self.maxHealth):
             heart_image = self.hearts['alive'][0] if i < self.health else self.hearts['dead'][0]
             self.health_images.append([heart_image.copy(), ((self.window_size[0]//2 + heart_image.get_width()//2 + heart_image.get_width()) - (i * self.spacing) - 10, self.window_size[1] - heart_image.get_height() - 10)])
@@ -290,9 +296,15 @@ class Player:
                 player_center = pygame.Vector2(self.rect.centerx, self.rect.centery)
 
                 # Direction from player to mouse
+                self.emitter.particles = []
+                self.emitter.state = "clouds"
+                self.emitter.cloud_pos = [self.rect.centerx, self.rect.bottom]
+
                 if self.facing_right:
+                    self.emitter.make_clouds("right", [self.rect.left, self.rect.bottom])
                     direction = pygame.Vector2(player_center.x + 128, player_center.y - 256) - player_center
                 else:
+                    self.emitter.make_clouds("left", [self.rect.right, self.rect.bottom])
                     direction = pygame.Vector2(player_center.x - 128, player_center.y - 256) - player_center
 
                 # Prevent zero-length vector crash
@@ -300,7 +312,7 @@ class Player:
                     direction = direction.normalize()
                 else:
                     direction = pygame.Vector2(0, -1)
-
+        
                 self.boostVelocity = direction * self.boostPower
                 self.boostVelocity.x = 0.1
                 self.boostVelocity.y *= 0.9
@@ -320,23 +332,34 @@ class Player:
         if controller == None:
             if self.current_animation != "respawn" and self.current_animation != "dead":
                 self.grip = pygame.mouse.get_pressed()[2]
-                if keys[pygame.K_a]:
+
+                if keys[pygame.K_SPACE] and self.on_ground:
+                    self.emitter.particles = []
+                    self.emitter.state = "clouds"
+                    self.emitter.cloud_pos = [self.rect.centerx, self.rect.bottom]
+                    self.emitter.make_clouds("down", [self.rect.centerx, self.rect.bottom])
+
+                    self.velocity.y = -self.jump_power
+                    self.on_ground = False
+                elif keys[pygame.K_a]:
+                    if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                        self.emitter.state = "dirt"
+                        self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
                     self.velocity.x -= self.speed
                     self.facing_right = False
-                if keys[pygame.K_d]:
+                elif keys[pygame.K_d]:
+                    if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                        self.emitter.state = "dirt"
+                        self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
                     self.velocity.x += self.speed
                     self.facing_right = True
-
+                
                 if keys[pygame.K_s]:
                     self.upAttack = False
                 elif keys[pygame.K_w]:
                     self.upAttack = True
                 else:
                     self.upAttack = None
-                
-                if keys[pygame.K_SPACE] and self.on_ground:
-                    self.velocity.y = -self.jump_power
-                    self.on_ground = False
 
                 if self.left_clicked() and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
                     self.attackCooldown = 0
@@ -484,7 +507,7 @@ class Player:
                 if tiles['layer_0'][self.ground_tile].timer <= 0:
                     self.on_ground = False
                     self.ground_tile = None
-
+                
     def move(self, dt, tiles):
         self.x += self.velocity.x * dt
         self.rect.x = int(self.x)
@@ -531,6 +554,7 @@ class Player:
 
             if self.rect.colliderect(tile.rect):
                 if self.velocity.y > 0:  # falling
+                    self.emitter.particles = []
                     if self.velocity.y > 900:
                         self.sounds["landing"][0].play()
                     self.rect.bottom = tile.rect.top
@@ -595,5 +619,21 @@ class Player:
                 surf.blit(anim, (self.rect.right - camera[0] - 20, self.y - camera[1]))
             if self.currentAttackAnimation == "handLeft":
                 surf.blit(anim, (self.rect.left - camera[0] - 70, self.y - camera[1]))
+        
+        self.emitter.update(surf, camera)
+        if self.emitter.state == "soul" or self.emitter.state == "spark":
+            for i, spark in sorted(enumerate(self.sparks), reverse=True):
+                if self.emitter.state == "soul":
+                    spark.speedRate = 0.2
+                    spark.soul = True
+                    spark.velocity_adjust(1.2, 1, 7, 2) # soul setting
+                    spark.move(0.5)
+                else:
+                    spark.move(1) 
+
+                spark.draw(surf, camera)
+
+                if not spark.alive:
+                    self.sparks.pop(i)
 
         return  ui_stacked_items

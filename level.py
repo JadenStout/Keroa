@@ -1,4 +1,5 @@
 import pygame, utils, random
+from player import Emitter
 
 '''
 Brief explanation of the heirachy of the entire game
@@ -73,6 +74,7 @@ class Lever(Tile):
         self.currentAnimation = "idle"
         self.frame = self.animations[self.currentAnimation][0]
         self.frameIndex = 0
+        self.hitAlready = False
         
     def update(self):
         # just updated the current image of the lever with the frameIndex
@@ -179,6 +181,9 @@ class SectioningDoor(Tile):
 
         self.key = key
         self.level = level
+        self.emitter = Emitter(0.1)
+        self.emitter.door_pos = [x, y]
+        self.emitter.state = "door"
 
     # this is a method for displaying text it scales with the resolution
     def display_text(self, screenWidth, screenHeight):

@@ -1,5 +1,5 @@
-import pygame, sys, utils, random, os
-from player import Player
+import pygame, sys, utils, random, os, math
+from player import *
 from items import Barrel, Item
 
 class Game():
@@ -140,7 +140,7 @@ class Game():
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
                 72: (22, 20, 40),
-                73: (140, 140, 20)
+                73: (255,255,255)
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -187,8 +187,9 @@ class Game():
         self.map_files.sort()
 
         self.darkness_level = 180
+        self.light_partitions = 7
         self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
         self.lightingEnabled = True
 
         self.state = "MainMenuState"
@@ -369,8 +370,6 @@ class Game():
             },
         }
 
-        self.emitter = utils.make_rain(self.window.get_rect())
-        self.gameEmitter = utils.make_camera_rain(self.gameSurface.get_rect())
         self.updateRain = True
         self.rainTimer = 0
         self.rainLength = 100
@@ -393,6 +392,14 @@ class Game():
         self.items = []
         
         self.pickup_delay = 20
+
+        self.sparkEmitter = Emitter(0.1)
+        self.sparks = []
+        self.sparkEmitter.state = "spark"
+
+        self.rainEmitter = Emitter(0.1)
+        self.rainEmitter.state = "rain"
+
 
     def load_level(self, newLevel):
         self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
@@ -474,13 +481,18 @@ class Game():
         elif (tile.type == 2 and tile.typeIdentifier == 1):
             tile.mechanics(self.player)
             tile.update(dt, self.gameSurface, self.camera, self.tiles)
-            if self.player.attackRect != None and self.player.attackRect.colliderect(tile.rect):
+            if self.player.attackRect != None and self.player.attackRect.colliderect(tile.rect) and tile.health != 0:
                 tile.health = 0
+                self.sparkEmitter.state = "soul"
+                for num in range(0, 10):
+                    self.sparks.append(Spark([tile.rect.center[0], tile.rect.center[1]], math.radians(random.randint(0, 360)), random.randint(3,12), (255,255,255), 3))
+
         elif (tile.type == 7 and tile.typeIdentifier == 0):
             tile.update()
             self.gameSurface.blit(tile.frame,
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
+
         elif (tile.type == 6 and tile.typeIdentifier == 0):
             tile.update()
             self.gameSurface.blit(tile.frame,
@@ -499,8 +511,71 @@ class Game():
     def draw_tile_rect(self, tile, speed):
         if (tile.type == 0 and tile.typeIdentifier == 0):
             pass
+
+        elif (tile.type == 73 and tile.typeIdentifier == 0):
+
+            # --- door direction ---
+            if self.player.rect.x <= tile.rect.x:
+                tile.emitter.doorDirection = "left"
+            else:
+                tile.emitter.doorDirection = "right"
+
+            # --- distance to door ---
+            dx = tile.rect.centerx - self.player.rect.centerx
+            dy = tile.rect.centery - self.player.rect.centery
+            dist = math.sqrt(dx*dx + dy*dy)
+
+            # --- tuning values ---
+            MAX_DIST = 300  # distance where effect fully fades out
+
+            MIN_PARTS = 2
+            MAX_PARTS = 7
+
+            MIN_DARK = 180
+            MAX_DARK = 255
+
+            # --- normalize (0 far → 1 close) ---
+            t = max(0, min(1, 1 - (dist / MAX_DIST)))
+
+            # smoothstep (nice smooth transition)
+            t = t * t * (3 - 2 * t)
+
+            # --- interpolate partitions ---
+            parts = int(MAX_PARTS - (MAX_PARTS - MIN_PARTS) * t)
+
+            # --- interpolate darkness ---
+            darkness_alpha = int(MIN_DARK + (MAX_DARK - MIN_DARK) * t)
+
+            # --- apply darkness (IMPORTANT: don't recreate every frame if possible) ---
+            self.darkness.alpha = darkness_alpha
+
+            # --- update light ---
+            self.player_light.update(
+                pos=(
+                    self.player.rect.centerx - self.camera[0],
+                    self.player.rect.centery - self.camera[1]
+                ),
+                radius=100 * parts,
+                partitions=parts
+            )
+
+            # --- door effects ---
+            tile.emitter.door()
+            tile.emitter.update(self.gameSurface, self.camera)
+
+            pygame.draw.rect(
+                self.gameSurface,
+                self.types[tile.typeIdentifier][tile.type],
+                (
+                    tile.rect.x - self.camera[0] * speed,
+                    tile.rect.y - self.camera[1] * speed,
+                    tile.rect.w,
+                    tile.rect.h
+                )
+            )
+
         else:
-            pygame.draw.rect( 
+            pygame.draw.rect(
                 self.gameSurface,
                 self.types[tile.typeIdentifier][tile.type],
                 (
@@ -520,9 +595,17 @@ class Game():
                     tile.textCounter += 1
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
             if tile.type == 7 and tile.typeIdentifier == 0 and self.player.on_ground: # --------------------------------- Lever ----
-                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation != "closed":
+                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation == "idle" :
                     tile.hit()
                     self.tiles['layer_0'][num-1].open()
+
+                    self.sparkEmitter.state = "spark"
+                    for num in range(0, 10):
+                        if self.player.facing_right:
+                            self.sparks.append(Spark([tile.rect.right, tile.rect.center[1]], math.radians(random.randint(-90-35, 90+35)), random.randint(6, 8), (255,255,255), 2))
+                        if not self.player.facing_right:
+                            self.sparks.append(Spark([tile.rect.left, tile.rect.center[1]], math.radians(random.randint(90+35, 270-35)), random.randint(6, 8), (255,255,255), 2))
+                           
             if tile.type == 8 and tile.typeIdentifier == 0: # --------------------------------------------- Breakable Door ----
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
                     tile.hit()
@@ -582,6 +665,24 @@ class Game():
                 if self.player.inventory["active slot"] != 0 and not self.player.wallStick:
                     self.ui_stack[4] = self.player.inventory["active slot"].renderEquipped(self.gameSurface, self.camera)
                 self.ui_stack[1] = self.player.draw(self.gameSurface, self.camera, self.controller)
+
+                self.rainEmitter.update(self.gameSurface, self.camera)
+                self.sparkEmitter.update(self.gameSurface, self.camera)
+                if self.sparkEmitter.state == "soul" or self.sparkEmitter.state == "spark":
+                    for i, spark in sorted(enumerate(self.sparks), reverse=True):
+                        if self.sparkEmitter.state == "soul":
+                            spark.speedRate = 0.2
+                            spark.soul = True
+                            spark.velocity_adjust(1.2, 1, 7, 2) # soul setting
+                            spark.move(0.5)
+                        else:
+                            spark.move(1) 
+
+                        spark.draw(self.gameSurface, self.camera)
+
+                        if not spark.alive:
+                            self.sparks.pop(i)
+
                 self.handle_items()
 
     def draw_ui(self):
@@ -597,7 +698,6 @@ class Game():
 
     def render_game(self, dt, last_stack):
         self.render_tiles(dt)
-        self.gameEmitter.draw(self.gameSurface, self.camera)
         if self.lightingEnabled:
             self.darkness.begin()
             self.darkness.apply(self.player_light)
@@ -618,7 +718,6 @@ class Game():
 
         elif self.state == "MainMenuState":
             self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
-            self.emitter.draw(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -638,7 +737,6 @@ class Game():
             self.draw_text(self.state)
         
         elif self.state == "SettingState":
-            self.emitter.draw(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["SettingState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -658,7 +756,6 @@ class Game():
             self.draw_text(self.state)
         
         elif self.state == "InGameStateSettings":
-            self.emitter.draw(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["InGameStateSettings"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -678,7 +775,6 @@ class Game():
             self.draw_text(self.state)
 
         elif self.state == "WorldSelectionState":
-            self.emitter.draw(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["WorldSelectionState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -714,12 +810,11 @@ class Game():
             if self.rainLength > 0:
                 self.rainLength -= 1
                 self.rainTimer += 1
-                self.gameEmitter.stopCreating = False
+                self.rainEmitter.rainStartPos = [[int(self.camera[0]), int(self.camera[1])], [self.gameSurface.get_width()+int(self.camera[0]), int(self.camera[1])]]
+                self.rainEmitter.rainEndPos = self.gameSurface.get_height() + self.camera[1]
+                self.rainEmitter.make_rain()
             else:
-                self.gameEmitter.stopCreating = True
                 self.rainTimer = 0
-            self.gameEmitter.update(dt, self.camera)
-            self.gameEmitter.config["lifetime"] = random.choice([0.86, 0.9, 0.95, 1, 1.1, 1.2])
         else:
             self.rainTimer = 0
 
@@ -802,8 +897,6 @@ class Game():
                 self.update_game(dt, keys, mx, my)
 
             elif self.state == "MainMenuState":
-                #self.emitter.update(dt)
-                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 self.maxButtons = len(self.buttons["MainMenuState"])
                 for buttonName, button in self.buttons["MainMenuState"].items():
                     if buttonName == "playButton" and button.colliding:
@@ -811,7 +904,6 @@ class Game():
                         self.controllerDelay = 30
                         self.selectionIndex = 0
                     if buttonName == "settingsButton" and button.colliding:
-                        self.emitter.config["color"] = [(106, 190, 48), (55, 148, 110)]
                         self.state = "SettingState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
@@ -822,12 +914,9 @@ class Game():
                 pygame.display.flip()
             
             elif self.state == "SettingState":
-                #self.emitter.update(dt)
-                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 self.maxButtons = len(self.buttons["SettingState"])
                 for buttonName, button in self.buttons["SettingState"].items():
                     if buttonName == "backButton" and button.colliding:
-                        self.emitter.config["color"] = [(95, 205, 228)]
                         self.state = "MainMenuState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
@@ -841,7 +930,7 @@ class Game():
                             self.resolutions[buttonName.strip('r')][1]))
                         if self.lightingEnabled:
                             self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
                         self.gameWidth = self.resolutions[buttonName.strip('r')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('r')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
@@ -854,7 +943,7 @@ class Game():
                             self.resolutions[buttonName.strip('d')][1]))
                         if self.lightingEnabled:
                             self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=30)
+                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
                         self.gameWidth = self.resolutions[buttonName.strip('d')][0]
                         self.gameHeight = self.resolutions[buttonName.strip('d')][1]
                         self.scaleX = self.screenWidth  / self.gameWidth
@@ -864,8 +953,6 @@ class Game():
                 pygame.display.flip()
                 
             elif self.state == "InGameStateSettings":
-                #self.emitter.update(dt)
-                #self.emitter.config["lifetime"] = random.choice([1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5])
                 self.maxButtons = len(self.buttons["InGameStateSettings"])
                 for index, (buttonName, button) in enumerate(self.buttons["InGameStateSettings"].items()):
                     if self.controller == None:

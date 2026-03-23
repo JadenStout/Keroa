@@ -122,41 +122,52 @@ class Button:
             pygame.draw.rect(surface, self.color, self.rect, border_radius=10)
             self.render_text(surface)
 
-# --------------------------------------------------- Used for the light aura around the player -------
 class light:
     def __init__(self, pos, radius, partitions=5):
         self.pos = list(pos)
         self.radius = radius
         self.partitions = partitions
-        self.surface = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA) # Creates a light surface
-        self._build_mask() # Makes a mask from the light surface
+        self._rebuild()
 
-    def _build_mask(self):
+    def _rebuild(self):
+        self.surface = pygame.Surface((self.radius * 2, self.radius * 2), pygame.SRCALPHA)
         self.surface.fill((0, 0, 0, 0))
-
-        # Weight values: center gets most space
-        weights = [1, 2, 3, 4, 5, 6, 7, 8, 9]  # big → small
-        total = sum(weights)
 
         current_radius = self.radius
 
-        for i, weight in enumerate(weights):
-            # How much of the radius this ring uses
-            ring_thickness = int(self.radius * (weight / total))
+        for i in range(self.partitions):
+            t = i / max(1, self.partitions - 1)
 
-            alpha = int(255 * (i / (len(weights) - 1)) * 0.45) # Just chooses how light each ring is
+            # stronger falloff toward edges
+            alpha = int(255 * (t ** 2) * 0.6)
 
-            pygame.draw.circle( # Draws a ring using the mask
+            pygame.draw.circle(
                 self.surface,
                 (255, 255, 255, alpha),
                 (self.radius, self.radius),
-                current_radius
+                int(current_radius)
             )
 
-            current_radius -= ring_thickness
+            current_radius -= self.radius / self.partitions
+
+    def update(self, pos, radius=None, partitions=None):
+        self.pos = list(pos)
+
+        changed = False
+
+        if radius is not None and radius != self.radius:
+            self.radius = int(radius)
+            changed = True
+
+        if partitions is not None and partitions != self.partitions:
+            self.partitions = partitions
+            changed = True
+
+        if changed:
+            self._rebuild()
 
     def draw(self, target_surface):
-        target_surface.blit( 
+        target_surface.blit(
             self.surface,
             (self.pos[0] - self.radius, self.pos[1] - self.radius),
             special_flags=pygame.BLEND_RGBA_SUB

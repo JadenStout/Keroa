@@ -5,7 +5,9 @@ import math
 
 pygame.init()
 
-screen = pygame.display.set_mode((800, 600))
+screen = pygame.display.set_mode((1080, 640))
+display = pygame.surface.Surface((1080, 640))
+
 clock = pygame.time.Clock()
 
 running = True
@@ -17,6 +19,10 @@ running = True
 # typically dissappears over time
 
 # [loc, velocity, timer]
+
+def rand_float_interval(start, end, step):
+    count = int((end - start) / step)
+    return start + step * random.randint(0, count)
 
 class Particle:
     def __init__(self, loc, velocity, timer):
@@ -77,28 +83,54 @@ class Spark():
 
     def draw(self, surf, offset=[0, 0]):
         if self.alive:
-            
+            ox, oy = offset
+
             if self.soul:
                 points = [
-                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
-                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.2, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2],
-                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 1.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 1.5],
-                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.2, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2],
+                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale - ox,
+                    self.loc[1] + math.sin(self.angle) * self.speed * self.scale - oy],
+
+                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.2 - ox,
+                    self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2 - oy],
+
+                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 1.5 - ox,
+                    self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 1.5 - oy],
+
+                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.2 - ox,
+                    self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.2 - oy],
                 ]
-                pygame.draw.circle(surf, (255,255,255), [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale], 0.8*self.speed)
+
+                pygame.draw.circle(
+                    surf,
+                    (255, 255, 255),
+                    [
+                        self.loc[0] + math.cos(self.angle) * self.speed * self.scale - ox,
+                        self.loc[1] + math.sin(self.angle) * self.speed * self.scale - oy
+                    ],
+                    int(0.8 * self.speed)
+                )
+
             else:
                 points = [
-                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale, self.loc[1] + math.sin(self.angle) * self.speed * self.scale],
-                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
-                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 3.5, self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 3.5],
-                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3, self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3],
+                    [self.loc[0] + math.cos(self.angle) * self.speed * self.scale - ox,
+                    self.loc[1] + math.sin(self.angle) * self.speed * self.scale - oy],
+
+                    [self.loc[0] + math.cos(self.angle + math.pi / 2) * self.speed * self.scale * 0.3 - ox,
+                    self.loc[1] + math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3 - oy],
+
+                    [self.loc[0] - math.cos(self.angle) * self.speed * self.scale * 3.5 - ox,
+                    self.loc[1] - math.sin(self.angle) * self.speed * self.scale * 3.5 - oy],
+
+                    [self.loc[0] + math.cos(self.angle - math.pi / 2) * self.speed * self.scale * 0.3 - ox,
+                    self.loc[1] - math.sin(self.angle + math.pi / 2) * self.speed * self.scale * 0.3 - oy],
                 ]
+
             pygame.draw.polygon(surf, self.color, points)
 
 class Emitter:
     def __init__(self, gravity=0.1):
         self.particles = []
-        self.state = "water"
+        self.state = "splash"
         self.gravity = gravity
 
         self.rainStartPos = [[100, 0], [700, 0]]
@@ -114,6 +146,12 @@ class Emitter:
             "down": [[[100, 600 + self.windSpacing], [500, 600 + self.windSpacing]], 0, [0, -8]]
         }
 
+        self.doorDirection = "left"
+        self.door_pos = [0,0]
+
+        self.bounds = None
+        self.cloud_pos = [0,0]
+
     def make_rain(self):
         size = 2
         if random.randint(-2, 0) == -1:
@@ -125,6 +163,10 @@ class Emitter:
             )
 
             self.particles.append(particle)
+
+    def make_dirt(self):
+        for num in range(0,2):
+            self.particles.append(Particle([mpos[0] + random.randint(-5, 5), mpos[1] + random.randint(-5, 5)], [0,0], random.randint(4, 8)))
     
     def make_wind(self):
         size = random.randint(10,30)
@@ -139,19 +181,81 @@ class Emitter:
 
         if random.randint(-1, 0) == -1:
             self.particles.append(Particle(pos, vel, size))
+
+    def door(self):
+        size = random.randint(4, 10)
+        if self.doorDirection == "left":
+            pos = [
+                random.randint(self.door_pos[0], self.door_pos[0] + 10),
+                random.randint(self.door_pos[1], self.door_pos[1] + 64)
+            ]
+            vel = [
+                -1 * rand_float_interval(0, 1, 0.1),
+                0
+            ]
+
+        elif self.doorDirection == "right":
+            pos = [
+                random.randint(self.door_pos[0]+22, self.door_pos[0]+32),
+                random.randint(self.door_pos[1], self.door_pos[1] + 64)
+            ]
+            vel = [
+                1 * rand_float_interval(0, 1, 0.1),
+                0
+            ]
+
+        if random.randint(-2, 0) == -1:
+            self.particles.append(Particle(pos, vel, size))
     
-    def make_splash(self):
+    def make_splash(self, mpos):
         for num in range(0,10):
             self.particles.append(Particle([mpos[0], mpos[1]], [random.randint(-2,2), random.randint(-3, -1)], random.randint(4, 8)))
 
-    def update(self, surf):
+    def make_clouds(self, dir):
+        self.bounds = dir
+        for num in range(0,10):
+            self.particles.append(Particle([mpos[0], mpos[1]], [rand_float_interval(-1, 1, 0.1), rand_float_interval(-2, -1, 0.1)], random.randint(14, 16)))
+
+    def update(self, surf, camera):
+        if self.state != "clouds":
+            self.bounds = None
+
         for particle in self.particles:
 
-            if self.state == "water":
+            if self.state == "splash":
                 self.gravity = 0.1
                 particle.update(self.gravity)
                 particle.timer -= 0.1
-                pygame.draw.circle(surf, (99, 155,255), (int(particle.x), int(particle.y)), int(particle.timer))
+                pygame.draw.circle(surf, (99, 155,255), (int(particle.x - camera[0]), int(particle.y - camera[1])), int(particle.timer))
+
+                if particle.timer <= 0:
+                    self.particles.remove(particle)
+
+            if self.state == "clouds":
+                self.gravity = 0.1
+                particle.update(self.gravity)
+                particle.timer -= 0.5
+                
+                if self.bounds == "down":
+                    if particle.y >= self.cloud_pos[1]:
+                        particle.vel = [particle.vel[0] * 0.92, 0]
+                elif self.bounds == "right":
+                    if particle.x >= self.cloud_pos[0]:
+                        particle.vel = [0, particle.vel[1] * 0.98]
+                elif self.bounds == "left":
+                    if particle.x <= self.cloud_pos[0]:
+                        particle.vel[0] = 0
+
+                pygame.draw.circle(surf, (255,255,255), (int(particle.x - camera[0]), int(particle.y - camera[1])), int(particle.timer))
+
+                if particle.timer <= 0:
+                    self.particles.remove(particle)
+            
+            if self.state == "dirt":
+                self.gravity = 0
+                particle.update(self.gravity)
+                particle.timer -= 0.2
+                pygame.draw.circle(surf, (36, 21, 43), (int(particle.x - camera[0]), int(particle.y - camera[1])), int(particle.timer))
 
                 if particle.timer <= 0:
                     self.particles.remove(particle)
@@ -159,9 +263,9 @@ class Emitter:
             elif self.state == "rain":
                 self.gravity = 0.1
                 particle.update(self.gravity)
-                pygame.draw.line(surf, (99, 155, 255), (particle.x, particle.y), (particle.x, particle.y + particle.timer), random.randint(1,3))
+                pygame.draw.line(surf, (99, 155, 255), (particle.x - camera[0], particle.y - camera[1]), (particle.x-camera[0], particle.y + particle.timer - camera[1]), random.randint(1,3))
             
-                if particle.x + particle.timer >= self.rainEndPos:
+                if particle.y + particle.timer >= self.rainEndPos:
                     self.particles.remove(particle)
 
             elif self.state == "wind":
@@ -172,34 +276,62 @@ class Emitter:
                     particle.timer += 0.3
 
                 if self.windDirection == "left":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x, particle.y), (particle.x+particle.timer, particle.y), 1)
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x+particle.timer, particle.y), 1)
                 elif self.windDirection == "right":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x, particle.y), (particle.x-particle.timer, particle.y), 1)
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x-particle.timer, particle.y), 1)
                 elif self.windDirection == "up":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x, particle.y), (particle.x, particle.y + particle.timer), 1)
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x, particle.y + particle.timer), 1)
                 elif self.windDirection == "down":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x, particle.y), (particle.x, particle.y - particle.timer), 1)
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x, particle.y - particle.timer), 1)
                 
                 if particle.timer >= 41:
                     self.particles.remove(particle)
+            
+            elif self.state == "door":
+                self.gravity = 0
+                particle.update(self.gravity)
+                particle.timer -= 0.2
+
+                if self.doorDirection == "left":
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x+particle.timer - camera[0], particle.y - camera[1]), 1)
+                elif self.doorDirection == "right":
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x-particle.timer - camera[0], particle.y - camera[1]), 1)
+                elif self.doorDirection == "up":
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y + particle.timer - camera[1]), 1)
+                elif self.doorDirection == "down":
+                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y - particle.timer - camera[1]), 1)
+                
+                if particle.timer <= 0:
+                    self.particles.remove(particle)
 
 emitter = Emitter(0.1)
-emitter.state = "soul"
+camera = [0,0]
+emitter.state = "door"
+emitter.doorDirection = "right"
+emitter.door_pos = [400,400]
 
 sparks = []
 
 while running:
     dt = clock.tick(60) / 1000.0
-    screen.fill((0, 0, 0))
+    display.fill((0, 0, 0))
     mpos = pygame.mouse.get_pos()
 
-    emitter.update(screen)
+    emitter.update(display, camera)
+    pygame.draw.rect(display, (255,255,255), (400,400,32,64))
 
     if emitter.state == "rain":
+        emitter.rainStartPos = [[0 + camera[0], 0 + camera[1]], [800 + camera[0], camera[1]]]
         emitter.make_rain()
 
     if emitter.state == "wind":
         emitter.make_wind()
+
+    if emitter.state == "door":
+        emitter.door()
+    
+    if emitter.state == "dirt":
+        emitter.make_dirt()
 
     if emitter.state == "soul" or emitter.state == "spark":
         for i, spark in sorted(enumerate(sparks), reverse=True):
@@ -210,22 +342,32 @@ while running:
                 spark.move(0.5)
             else:
                spark.move(1) 
-            spark.draw(screen)
+
+            spark.draw(display, camera)
+
             if not spark.alive:
                 sparks.pop(i)
-
+    
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
         if event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
                 # water
-                if emitter.state == "water":
-                    emitter.make_splash()
-                elif emitter.state == "soul" or emitter.state == "spark":
+                if emitter.state == "splash":
+                    emitter.make_splash([mpos[0] + camera[0], mpos[1] + camera[1]])
+                elif emitter.state == "clouds":
+                    emitter.cloud_pos = [mpos[0] + camera[0], mpos[1] + camera[1]]
+                    emitter.make_clouds("down")
+                elif emitter.state == "soul":
                     for num in range(0, 10):
-                        sparks.append(Spark([mpos[0], mpos[1]], math.radians(random.randint(0, 360)), random.randint(6, 10), (255,255,255), 2))
+                        sparks.append(Spark([mpos[0]+camera[0], mpos[1]+camera[1]], math.radians(random.randint(0, 360)), random.randint(6, 10), (255,255,255), 2))
+                elif emitter.state == "spark":
+                    for num in range(0, 10):
+                        sparks.append(Spark([mpos[0]+camera[0], mpos[1]+camera[1]], math.radians(random.randint(90+35, 270-35)), random.randint(6,8), (255,255,255), 2))
 
+    new_surf = pygame.transform.scale(display, (1080,640))
+    screen.blit(new_surf, (0,0))
     pygame.display.flip()
 
 pygame.quit()
