@@ -187,9 +187,10 @@ class Game():
         self.map_files.sort()
 
         self.darkness_level = 180
-        self.light_partitions = 7
+        self.light_partitions = 10
+        self.light_radius = 1200
         self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-        self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
+        self.player_light = utils.light(pos=(0, 0), radius=self.light_radius, partitions=self.light_partitions)
         self.lightingEnabled = True
 
         self.state = "MainMenuState"
@@ -528,8 +529,8 @@ class Game():
             # --- tuning values ---
             MAX_DIST = 300  # distance where effect fully fades out
 
-            MIN_PARTS = 2
-            MAX_PARTS = 7
+            MIN_PARTS = 1
+            MAX_PARTS = 10
 
             MIN_DARK = 180
             MAX_DARK = 255
@@ -555,7 +556,7 @@ class Game():
                     self.player.rect.centerx - self.camera[0],
                     self.player.rect.centery - self.camera[1]
                 ),
-                radius=100 * parts,
+                radius=120 * parts,
                 partitions=parts
             )
 

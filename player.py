@@ -414,7 +414,7 @@ class Player:
                 else:
                     self.upAttack = None
 
-                if self.left_trigger() and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
+                if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
                     controller.rumble(10, 20, 100)
                     self.attackCooldown = 0
                     self.weapon_frame_index = 0

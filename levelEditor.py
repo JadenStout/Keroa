@@ -621,8 +621,6 @@ def load_current_map(current_map_index, camera, player, tiles):
             player.x, player.y = tile.rect.x, tile.rect.y
 
     camera = [0, 0]
-    print(f"Loaded map: {map_name}")
-    
     return tiles #, layer_cache, static_tiles
 
 while running:
