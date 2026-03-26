@@ -30,6 +30,7 @@ class Particle:
         self.y = loc[1]
         self.vel = velocity
         self.timer = timer
+        self.wobble = 0
 
     def update(self, gravity):
         self.x += self.vel[0]
@@ -161,6 +162,29 @@ class Emitter:
                 [0, random.randint(-10, 0)],
                 size
             )
+
+            self.particles.append(particle)
+    
+    def start_screen(self):
+        size = random.randint(2, 4)
+
+        if random.randint(0, 10) == 0:
+            # Spawn slightly off-screen (top-left)
+            pos = [
+                random.randint(-50, 0),
+                random.randint(-50, 0)
+            ]
+
+            # Base diagonal movement (down-right)
+            vel = [
+                random.uniform(0.5, 1.5),
+                random.uniform(0.5, 1.5)
+            ]
+
+            particle = Particle(pos, vel, size)
+
+            # Add a custom wobble timer (for smooth randomness)
+            particle.wobble = random.uniform(0, 100)
 
             self.particles.append(particle)
 
@@ -303,13 +327,38 @@ class Emitter:
                 
                 if particle.timer <= 0:
                     self.particles.remove(particle)
+            
+            elif self.state == "start_screen":
+                self.gravity = 0
+
+                # Smooth floating motion
+                particle.wobble += 0.05
+
+                # Slight sine/cosine drift (Celeste-like feel)
+                particle.vel[0] += math.sin(particle.wobble) * 0.02
+                particle.vel[1] += math.cos(particle.wobble) * 0.02
+
+                particle.update(self.gravity)
+
+                # Draw SMALL SQUARE instead of circle
+                pygame.draw.rect(
+                    surf,
+                    (200, 220, 255),
+                    (
+                        int(particle.x - camera[0]),
+                        int(particle.y - camera[1]),
+                        particle.timer,
+                        particle.timer
+                    )
+                )
+
+                # Remove if off screen (right or bottom)
+                if particle.x > 1080 or particle.y > 640:
+                    self.particles.remove(particle)
 
 emitter = Emitter(0.1)
 camera = [0,0]
-emitter.state = "door"
-emitter.doorDirection = "right"
-emitter.door_pos = [400,400]
-
+emitter.state = "start_screen"
 sparks = []
 
 while running:
@@ -318,7 +367,6 @@ while running:
     mpos = pygame.mouse.get_pos()
 
     emitter.update(display, camera)
-    pygame.draw.rect(display, (255,255,255), (400,400,32,64))
 
     if emitter.state == "rain":
         emitter.rainStartPos = [[0 + camera[0], 0 + camera[1]], [800 + camera[0], camera[1]]]
@@ -332,6 +380,9 @@ while running:
     
     if emitter.state == "dirt":
         emitter.make_dirt()
+    
+    if emitter.state == "start_screen":
+        emitter.start_screen()
 
     if emitter.state == "soul" or emitter.state == "spark":
         for i, spark in sorted(enumerate(sparks), reverse=True):

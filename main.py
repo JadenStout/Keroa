@@ -401,6 +401,13 @@ class Game():
         self.rainEmitter = Emitter(0.1)
         self.rainEmitter.state = "rain"
 
+        self.cloudImages = []
+        self.cloudTypes = 3
+        
+        for num in range(0, self.cloudTypes):
+            self.cloudImages.append(pygame.image.load(utils.resource_path('assets/clouds/'+ str(num) + '.png')).convert_alpha())
+
+        self.cloudManager = utils.CloudManager([-500, 500], self.cloudImages)
 
     def load_level(self, newLevel):
         self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
@@ -642,6 +649,8 @@ class Game():
 
     def render_tiles(self, dt):
         # sort layers numerically so draw order is correct
+        self.cloudManager.update(self.gameSurface, self.camera, self.player)
+
 
         for layer_name in self.sorted_layers:
             layer_index = int(layer_name.split("_")[1])
@@ -719,6 +728,9 @@ class Game():
 
         elif self.state == "MainMenuState":
             self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
+            self.rainEmitter.state = "start_screen"
+            self.rainEmitter.update(self.window, self.camera)
+            
             for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)

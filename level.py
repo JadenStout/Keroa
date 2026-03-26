@@ -9,6 +9,80 @@ In a scene you will have layers, both static and non-static
 in a layer you will have tiles, or npcs
 '''
 
+def rand_float_interval(start, end, step):
+    count = int((end - start) / step)
+    return start + step * random.randint(0, count)
+
+class Cloud:
+    def __init__(self, x, y, w, h, image):
+        self.x = x
+        self. y = y
+        self.rect = pygame.Rect(x, y, w, h)
+        self.image = image
+        self.vel = [0,0]
+
+    def update(self):
+        self.rect = pygame.Rect(self.x, self.y, self.rect.w, self.rect.h)
+        self.x += self.vel[0]
+        self.y += self.vel[1]
+
+    def draw(self, surf, camera):
+        surf.blit(self.image, (self.rect.x - camera[0], self.rect.y - camera[1]))
+
+class CloudManager:
+    def __init__(self, range, images):
+        self.range = range
+        self.images = images
+        self.cloudCount = 2
+        self.clouds = []
+        self.maxClouds = 5
+        self.rarity = 500
+        self.spawn_timer = 0
+        self.h_range = [-500, 500]
+
+    def make_cloud(self, surf, player):
+        cloudNum = random.randint(0, self.cloudCount)
+        cloudImage = self.images[cloudNum]
+        cloudDir = random.choice(["left", "right"])
+
+        if cloudDir == "left":
+            cloudPos = [player.x -cloudImage.get_width() + self.h_range[0], random.randint(self.range[0], self.range[1])]
+            cloudVel = [random.randint(1,3), 0]
+        else:
+            cloudPos = [player.x + self.h_range[1] + 1, random.randint(self.range[0], self.range[1])]
+            cloudVel = [random.randint(1,3), 0]
+
+        cloud = Cloud(cloudPos[0], cloudPos[1], cloudImage.get_width(), cloudImage.get_height(), cloudImage)
+        cloud.vel = cloudVel
+
+        print(self.clouds)
+        self.clouds.append(cloud)
+
+    def update(self, surf, camera, player):
+
+        self.spawn_timer -= 1
+
+        if self.spawn_timer <= 0:
+            if len(self.clouds) < self.maxClouds:
+                self.make_cloud(surf, player)
+            self.spawn_timer = random.randint(30, 120)
+
+        new_clouds = []
+
+        for cloud in self.clouds:
+            screen_x = cloud.rect.x
+
+            if cloud.vel[0] > 0 and screen_x >= player.x + 500:
+                continue
+            if cloud.vel[0] < 0 and screen_x + cloud.rect.width <= player.x - 500:
+                continue
+
+            cloud.update()
+            cloud.draw(surf, camera)
+            new_clouds.append(cloud)
+
+        self.clouds = new_clouds
+
 # ---------------------------------------------------------------------------- Basic tile class -------
 class Tile:
     def __init__(self, x, y, w, h, type, typeIdentifier, scale=1):

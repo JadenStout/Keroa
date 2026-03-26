@@ -10,6 +10,7 @@ class Particle:
         self.y = loc[1]
         self.vel = velocity
         self.timer = timer
+        self.wobble = 0
 
     def update(self, gravity):
         self.x += self.vel[0]
@@ -199,6 +200,29 @@ class Emitter:
                 self.particles.append(Particle([mpos[0], mpos[1]], [rand_float_interval(-1, 1, 0.1), rand_float_interval(-2, -1, 0.1)], random.randint(14, 16)))
             else:
                 self.particles.append(Particle([mpos[0], mpos[1]], [rand_float_interval(-1, 1, 0.1), rand_float_interval(-2, -1, 0.1)], random.randint(14, 20)))
+    
+    def start_screen(self):
+        size = random.randint(2, 4)
+
+        if random.randint(0, 10) == 0:
+            # Spawn slightly off-screen (top-left)
+            pos = [
+                random.randint(-50, 0),
+                random.randint(-50, 0)
+            ]
+
+            # Base diagonal movement (down-right)
+            vel = [
+                random.uniform(0.5, 1.5),
+                random.uniform(0.5, 1.5)
+            ]
+
+            particle = Particle(pos, vel, size)
+
+            # Add a custom wobble timer (for smooth randomness)
+            particle.wobble = random.uniform(0, 100)
+
+            self.particles.append(particle)
 
     def update(self, surf, camera):
         if self.state != "clouds":
@@ -215,7 +239,7 @@ class Emitter:
                 if particle.timer <= 0:
                     self.particles.remove(particle)
 
-            if self.state == "clouds":
+            elif self.state == "clouds":
                 self.gravity = 0.1
                 particle.update(self.gravity)
                 particle.timer -= 0.5
@@ -235,7 +259,7 @@ class Emitter:
                 if particle.timer <= 0:
                     self.particles.remove(particle)
             
-            if self.state == "dirt":
+            elif self.state == "dirt":
                 self.gravity = 0
                 particle.update(self.gravity)
                 particle.timer -= 0.2
@@ -286,4 +310,32 @@ class Emitter:
                     pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y - particle.timer - camera[1]), 2)
                 
                 if particle.timer <= 0:
+                    self.particles.remove(particle)
+
+            elif self.state == "start_screen":
+                self.gravity = 0
+
+                # Smooth floating motion
+                particle.wobble += 0.05
+
+                # Slight sine/cosine drift (Celeste-like feel)
+                particle.vel[0] += math.sin(particle.wobble) * 0.02
+                particle.vel[1] += math.cos(particle.wobble) * 0.02
+
+                particle.update(self.gravity)
+
+                # Draw SMALL SQUARE instead of circle
+                pygame.draw.rect(
+                    surf,
+                    (200, 220, 255),
+                    (
+                        int(particle.x - camera[0]),
+                        int(particle.y - camera[1]),
+                        particle.timer,
+                        particle.timer
+                    )
+                )
+
+                # Remove if off screen (right or bottom)
+                if particle.x > 1080 or particle.y > 640:
                     self.particles.remove(particle)
