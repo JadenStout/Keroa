@@ -202,8 +202,7 @@ class Emitter:
                 self.particles.append(Particle([mpos[0], mpos[1]], [rand_float_interval(-1, 1, 0.1), rand_float_interval(-2, -1, 0.1)], random.randint(14, 20)))
     
     def start_screen(self):
-        size = random.randint(2, 4)
-
+        size = random.randint(4, 8)
         if random.randint(0, 10) == 0:
             # Spawn slightly off-screen (top-left)
             pos = [
@@ -227,7 +226,6 @@ class Emitter:
     def update(self, surf, camera):
         if self.state != "clouds":
             self.bounds = None
-
         for particle in self.particles:
 
             if self.state == "splash":
@@ -329,8 +327,8 @@ class Emitter:
                     surf,
                     (200, 220, 255),
                     (
-                        int(particle.x - camera[0]),
-                        int(particle.y - camera[1]),
+                        int(particle.x),
+                        int(particle.y),
                         particle.timer,
                         particle.timer
                     )

@@ -728,9 +728,7 @@ class Game():
 
         elif self.state == "MainMenuState":
             self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
-            self.rainEmitter.state = "start_screen"
-            self.rainEmitter.update(self.window, self.camera)
-            
+
             for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
