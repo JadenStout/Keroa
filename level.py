@@ -55,7 +55,6 @@ class CloudManager:
         cloud = Cloud(cloudPos[0], cloudPos[1], cloudImage.get_width(), cloudImage.get_height(), cloudImage)
         cloud.vel = cloudVel
 
-        print(self.clouds)
         self.clouds.append(cloud)
 
     def update(self, surf, camera, player):
@@ -136,6 +135,49 @@ class BreakalbeDoor(Tile):
         if self.health <= 0:
             self.collideable = False
 
+class SectioningDoor(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale=1, key=0, level="level0", facingRight=False):
+        super().__init__(x, y, w, h, type, typeIdentifier, scale)
+
+        self.key = key
+        self.level = level
+        self.emitter = Emitter(0.1)
+        self.emitter.door_pos = [x, y]
+        self.emitter.state = "door"
+        self.facingRight = facingRight
+
+        self.frameIndex = 0
+        self.currentAnimation = "idle"
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = utils.get_sprites(pygame.image.load(utils.resource_path(f'assets/0/73.png')).convert_alpha(), self.animationsInfo)
+        self.frame = self.animations[self.currentAnimation][0]
+    
+    # basic update method used for updating information and drawing
+    def update(self, surf, camera): 
+        info = self.animationsInfo[self.currentAnimation].copy()
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        # updates the current frameIndex
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
+
+        # typically you should keep the update and draw functions seperate
+        # but I wanted to decrese obfuscation in other files
+        self.draw(surf, camera)
+
+    def draw(self, surf, camera):
+        # get the current list of sprite slices of the spritesheet
+        frameList = self.animations[self.currentAnimation]
+        frame = frameList[int(self.frameIndex)]
+        
+        # basically transforms the frame to face left or right based on self.facingRight
+        frame_draw = frame if not self.facingRight else pygame.transform.flip(frame, True, False)
+
+        # bliting is better then drawing rects which is what I am working on in this project
+        surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+
 # ------------------------------------------------------------- Opens the last door tile placed -------
 class Lever(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
@@ -175,9 +217,9 @@ class Door(Tile):
         super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
 
         #This tile is an animated tile later on I will make a AnimatedTile class that holds most information for this class
-        LeverSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/6.png')).convert_alpha()
+        DoorSpriteSheet = pygame.image.load(utils.resource_path(f'assets/0/6.png')).convert_alpha()
         self.animationsInfo = animationsInfo.copy()
-        self.animations = utils.get_sprites(LeverSpriteSheet, self.animationsInfo)
+        self.animations = utils.get_sprites(DoorSpriteSheet, self.animationsInfo)
         self.currentAnimation = "idle"
         self.frame = self.animations[self.currentAnimation][0]
         self.frameIndex = 0
@@ -248,73 +290,6 @@ class Wind(Tile):
     def play(self):
         self.frameIndex = 0
         self.currentAnimation = "playing"
-
-class SectioningDoor(Tile):
-    def __init__(self, x, y, w, h, type, typeIdentifier, scale=1, key=0, level="level0"):
-        super().__init__(x, y, w, h, type, typeIdentifier, scale)
-
-        self.key = key
-        self.level = level
-        self.emitter = Emitter(0.1)
-        self.emitter.door_pos = [x, y]
-        self.emitter.state = "door"
-
-    # this is a method for displaying text it scales with the resolution
-    def display_text(self, screenWidth, screenHeight):
-        ui_stacked_items = {}
-
-        for index, text in self.text.items():
-            if index == self.textCounter:
-                textRect = text.get_rect()
-                backdropWidth = textRect.w + 35
-                padding = 48*self.gui_size
-                backdrop = pygame.Surface((backdropWidth, (textRect.height * 3)), pygame.SRCALPHA)
-                backdrop.fill((0,0,0,100))
-
-                ui_stacked_items[0] = [ # holds the backdrop
-                    backdrop, ((screenWidth / 2) - (backdropWidth / 2),
-                    (screenHeight - 30) - (textRect.height * 3) - padding)
-                ]
-
-                ui_stacked_items[1] = [ # places the text
-                    text,
-                    ((screenWidth / 2) - (textRect.width / 2),
-                    (screenHeight - 30) - (textRect.height * 2) - padding)
-                ]
-
-                ui_stacked_items[2] = [ # places the pfp on top of it all
-                    self.scaledpfp,
-                    ((screenWidth / 2) - (backdropWidth / 2) - (58*self.gui_size),
-                    (screenHeight - 30) - (textRect.height * 3)/2 - (32*self.gui_size) - padding)
-                ]
-
-        return ui_stacked_items
-    
-    # basic update method used for updating information and drawing
-    def update(self, surf, camera): 
-        info = self.animationsInfo[self.currentAnimation].copy()
-        frameSpeed = info[2]
-        frameCount = info[1]
-
-        # updates the current frameIndex
-        self.frameIndex += frameSpeed
-        if self.frameIndex >= frameCount:
-            self.frameIndex = 0
-
-        # typically you should keep the update and draw functions seperate
-        # but I wanted to decrese obfuscation in other files
-        self.draw(surf, camera)
-
-    def draw(self, surf, camera):
-        # get the current list of sprite slices of the spritesheet
-        frameList = self.animations[self.currentAnimation]
-        frame = frameList[int(self.frameIndex)]
-        
-        # basically transforms the frame to face left or right based on self.facingRight
-        frame_draw = frame if not self.facingRight else pygame.transform.flip(frame, True, False)
-
-        # bliting is better then drawing rects which is what I am working on in this project
-        surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
 
 # ----------------------------------------------- Unused class for changing states (not levels) -------
 class State: # not currently used in the project

@@ -169,7 +169,7 @@ class Emitter:
         if self.doorDirection == "left":
             pos = [
                 random.randint(self.door_pos[0], self.door_pos[0] + 10),
-                random.randint(self.door_pos[1], self.door_pos[1] + (64*scale))
+                random.randint(self.door_pos[1]+29, self.door_pos[1] + (64*scale))
             ]
             vel = [
                 -1 * rand_float_interval(0, 1, 0.1),
@@ -179,7 +179,7 @@ class Emitter:
         elif self.doorDirection == "right":
             pos = [
                 random.randint(self.door_pos[0]+32, self.door_pos[0]+(32*scale)),
-                random.randint(self.door_pos[1], self.door_pos[1] + (64*scale))
+                random.randint(self.door_pos[1]+29, self.door_pos[1] + (64*scale))
             ]
             vel = [
                 1 * rand_float_interval(0, 1, 0.1),
@@ -202,8 +202,8 @@ class Emitter:
                 self.particles.append(Particle([mpos[0], mpos[1]], [rand_float_interval(-1, 1, 0.1), rand_float_interval(-2, -1, 0.1)], random.randint(14, 20)))
     
     def start_screen(self):
-        size = random.randint(4, 8)
-        if random.randint(0, 10) == 0:
+        size = random.randint(8, 16)
+        if random.randint(0, 20) == 0:
             # Spawn slightly off-screen (top-left)
             pos = [
                 random.randint(-50, 0),
@@ -213,7 +213,7 @@ class Emitter:
             # Base diagonal movement (down-right)
             vel = [
                 random.uniform(0.5, 1.5),
-                random.uniform(0.5, 1.5)
+                random.uniform(0.5, 1.0)
             ]
 
             particle = Particle(pos, vel, size)
@@ -299,13 +299,13 @@ class Emitter:
                 particle.timer -= 0.2
 
                 if self.doorDirection == "left":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x+particle.timer - camera[0], particle.y - camera[1]), 2)
+                    pygame.draw.line(surf, (0,0,0), (particle.x - camera[0], particle.y - camera[1]), (particle.x+particle.timer - camera[0], particle.y - camera[1]), 2)
                 elif self.doorDirection == "right":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x-particle.timer - camera[0], particle.y - camera[1]), 2)
+                    pygame.draw.line(surf, (0,0,0), (particle.x - camera[0], particle.y - camera[1]), (particle.x-particle.timer - camera[0], particle.y - camera[1]), 2)
                 elif self.doorDirection == "up":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y + particle.timer - camera[1]), 2)
+                    pygame.draw.line(surf, (0,0,0), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y + particle.timer - camera[1]), 2)
                 elif self.doorDirection == "down":
-                    pygame.draw.line(surf, (211, 211, 236), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y - particle.timer - camera[1]), 2)
+                    pygame.draw.line(surf, (0,0,0), (particle.x - camera[0], particle.y - camera[1]), (particle.x - camera[0], particle.y - particle.timer - camera[1]), 2)
                 
                 if particle.timer <= 0:
                     self.particles.remove(particle)
@@ -335,5 +335,5 @@ class Emitter:
                 )
 
                 # Remove if off screen (right or bottom)
-                if particle.x > 1080 or particle.y > 640:
+                if particle.x > 1920 or particle.y > 1080:
                     self.particles.remove(particle)

@@ -85,7 +85,7 @@ class Player:
         }
 
         self.spacing = 150
-        self.maxHealth = 3
+        self.maxHealth = 1
         self.window_size = window_size
 
         self.health_images = []
@@ -382,9 +382,6 @@ class Player:
             if self.current_animation != "respawn" and self.current_animation != "dead":
                 self.grip = controller.get_button(5)
 
-                print(self.keyDelay)
-                print(self.jump_pressed)
-                print(self.on_ground)
                 if self.jump_pressed and self.on_ground and not self.keyDelay > 0:
                     self.keyDelay = 10
                     self.velocity.y = -self.jump_power

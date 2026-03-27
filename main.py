@@ -94,6 +94,9 @@ class Game():
                     "closing": [[64, 64], 10, 0.2],
                     "closed": [[64, 64], 1, 0.12]
                 },
+                73: {
+                    "idle": [[64, 128], 1, 0.2]
+                },
                 74: {
                     "playing": [[64, 64], 14, 0.12],
                     "idle": [[64, 64], 1, 0.2],
@@ -140,7 +143,7 @@ class Game():
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
                 72: (22, 20, 40),
-                73: (255,255,255)
+                73: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha()]
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -401,6 +404,9 @@ class Game():
         self.rainEmitter = Emitter(0.1)
         self.rainEmitter.state = "rain"
 
+        self.screenEmitter = Emitter(0.1)
+        self.screenEmitter.state = "start_screen"
+
         self.cloudImages = []
         self.cloudTypes = 3
         
@@ -506,24 +512,11 @@ class Game():
             self.gameSurface.blit(tile.frame,
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
-        elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
-            tile.update()
-            self.gameSurface.blit(tile.frame,
-                (tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed))
-        else:
-            self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
-                (tile.rect.x - self.camera[0] * speed,
-                tile.rect.y - self.camera[1] * speed))
-
-    def draw_tile_rect(self, tile, speed):
-        if (tile.type == 0 and tile.typeIdentifier == 0):
-            pass
-
+            
         elif (tile.type == 73 and tile.typeIdentifier == 0):
 
             # --- door direction ---
-            if self.player.rect.x <= tile.rect.x:
+            if not tile.facingRight:
                 tile.emitter.doorDirection = "left"
             else:
                 tile.emitter.doorDirection = "right"
@@ -567,21 +560,25 @@ class Game():
                 partitions=parts
             )
 
+            tile.update(self.gameSurface, self.camera)
+
             # --- door effects ---
             tile.emitter.door()
             tile.emitter.update(self.gameSurface, self.camera)
 
-            pygame.draw.rect(
-                self.gameSurface,
-                self.types[tile.typeIdentifier][tile.type],
-                (
-                    tile.rect.x - self.camera[0] * speed,
-                    tile.rect.y - self.camera[1] * speed,
-                    tile.rect.w,
-                    tile.rect.h
-                )
-            )
+        elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
+        else:
+            self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
 
+    def draw_tile_rect(self, tile, speed):
+        if (tile.type == 0 and tile.typeIdentifier == 0):
+            pass
         else:
             pygame.draw.rect(
                 self.gameSurface,
@@ -729,6 +726,9 @@ class Game():
         elif self.state == "MainMenuState":
             self.window.blit(pygame.transform.scale(self.splashScreenBack, (1920, 1080)), (0, 0))
 
+            self.screenEmitter.start_screen()
+            self.screenEmitter.update(self.window, self.camera)
+            
             for index, (buttonName, button) in enumerate(self.buttons["MainMenuState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -858,7 +858,6 @@ class Game():
             (self.screenWidth, self.screenHeight)
         )
         self.window.blit(scaled, (0, 0))
-        self.player.draw_health(self.window)
         pygame.display.flip()
 
     def update(self):

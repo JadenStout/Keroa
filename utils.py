@@ -7,7 +7,8 @@ image_types = { # this is used for establishing the tiles and their indicies
         21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
         34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
         47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
-        60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 74, 75, 76, 77],
+        60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 73,
+        74, 75, 76, 77],
     1: [0, 1, 2]
 }
 
@@ -478,9 +479,7 @@ def test_for_controller():
     joystick_count = pygame.joystick.get_count() # gets the amount of joysticks (controllers) connected
     if joystick_count > 0:
         controller = pygame.joystick.Joystick(0)
-        print(f"Controller detected: {controller.get_name()}")
     else:
-        print("No controller found.")
         controller = None
     return controller
 
@@ -585,6 +584,7 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
             if type == 73 and typeIdentifier == 0:
                 key = int(parts[7])
                 level = parts[8]
+                flip = parts[9] == "True"
 
             if type in (74,75,76,77):
                 windDelay = int(parts[7])
@@ -612,7 +612,9 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
                 tile.image_type = True
 
             elif typeIdentifier == 0 and type == 73:
-                tile = SectioningDoor(x, y, w, h, type, typeIdentifier, scale, key, level)
+                tile = SectioningDoor(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale, key, level)
+                tile.facingRight = flip
+                tile.image_type = True
 
             elif typeIdentifier == 0 and type in (74,75,76,77):
                 tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale, windDelay)
@@ -651,7 +653,7 @@ def save_map(filename, tiles):
 
                 # Section door
                 if tile.type == 73 and tile.typeIdentifier == 0:
-                    f.write(f",{tile.key},{tile.level}\n")
+                    f.write(f",{tile.key},{tile.level},{tile.facingRight}\n")
 
                 # Wind
                 elif tile.type in (74,75,76,77) and tile.typeIdentifier == 0:

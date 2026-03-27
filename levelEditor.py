@@ -1,7 +1,6 @@
-import pygame, sys, os
-from player import Player
-import level
-import utils
+import pygame, sys, utils, random, os, math
+from player import *
+from items import Barrel, Item
 
 pygame.init()
 
@@ -141,6 +140,9 @@ extraTypeInfo = {
             "closing": [[64, 64], 10, 0.2],
             "closed": [[64, 64], 1, 0.12]
         },
+        73: {
+            "idle": [[64, 128], 1, 0.12]
+        },
         74: {
             "playing": [[64, 64], 14, 0.12],
             "idle": [[64, 64], 1, 0.2],
@@ -187,11 +189,11 @@ types = {
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
         72: (22, 20, 40),
-        73: (100, 100, 20),
-        74:[pygame.image.load(utils.resource_path('assets/0/74.png')).convert_alpha().subsurface((0, 0, 64, 64))],
-        75:[pygame.image.load(utils.resource_path('assets/0/75.png')).convert_alpha().subsurface((0, 0, 64, 64))],
-        76:[pygame.image.load(utils.resource_path('assets/0/76.png')).convert_alpha().subsurface((0, 0, 64, 64))],
-        77:[pygame.image.load(utils.resource_path('assets/0/77.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        73: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha()],
+        74: [pygame.image.load(utils.resource_path('assets/0/74.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        75: [pygame.image.load(utils.resource_path('assets/0/75.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        76: [pygame.image.load(utils.resource_path('assets/0/76.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        77: [pygame.image.load(utils.resource_path('assets/0/77.png')).convert_alpha().subsurface((0, 0, 64, 64))],
     },
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -228,7 +230,7 @@ def draw_image_rect(tile, speed):
     if (tile.type == 1 and tile.typeIdentifier == 1):
         tile.update(gameSurface, camera)
         tile.display_text(screenWidth, screenHeight)
-    if (tile.type == 2 and tile.typeIdentifier == 1):
+    elif (tile.type == 2 and tile.typeIdentifier == 1):
         tile.update(dt, gameSurface, camera, tiles)
     elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
@@ -240,6 +242,8 @@ def draw_image_rect(tile, speed):
             gameSurface.blit(tile.frame,
                 (tile.rect.x - camera[0] * speed,
                 tile.rect.y - camera[1] * speed))
+    elif (tile.type == 73 and tile.typeIdentifier == 0):
+            tile.update(gameSurface, camera)
     elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
             tile.update()
             gameSurface.blit(tile.frame,
@@ -527,6 +531,12 @@ def new_tile(current_tile, tiles):
             tile = utils.Door(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][6], 1)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 0 and type[1] == 73:
+                tileKey = int(input("Enter a numerical key for the door: "))
+                tileLevel = input("Enter the level for the door: ")
+                tile = utils.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
+                tile.image_type = True
+                tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and (type[1] == 74 or type[1] == 75 or type[1] == 76 or type[1] == 77):
             windDelay = int(input("enter wind delay: "))
             tile = utils.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, windDelay)
@@ -557,11 +567,6 @@ def new_tile(current_tile, tiles):
                 tiles[f'layer_{layer}'].append(
                     utils.BreakalbeDoor(left, top, w, h, type[1], type[0])
                 )
-            elif type[0] == 0 and type[1] == 73:
-                tileKey = int(input("Enter a numerical key for the door: "))
-                tileLevel = input("Enter the level for the door: ")
-                tile = utils.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
-                tiles[f'layer_{layer}'].append(tile)
             else:
                 tiles[f'layer_{layer}'].append(
                     utils.Tile(left, top, w, h, type[1], type[0])
