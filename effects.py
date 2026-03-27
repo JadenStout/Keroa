@@ -4,6 +4,47 @@ def rand_float_interval(start, end, step):
     count = int((end - start) / step)
     return start + step * random.randint(0, count)
 
+class Storm:
+    def __init__(self, animations, animationsInfo):
+        
+        self.visible = False
+        self.frameIndex = 0
+        self.currentAnimation = "comeIn"
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = animations
+        self.frame = self.animations[self.currentAnimation][0]
+
+    def comeIn(self):
+        self.visible = True
+        self.frameIndex = 0
+        self.currentAnimation = "comeIn"
+    
+    def comeOut(self):
+        self.frameIndex = 0
+        self.currentAnimation = "comeOut"
+
+    def update(self):
+        self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            if self.currentAnimation == "comeIn":
+                self.currentAnimation = "storm"
+            if self.currentAnimation == "comeOut":
+                self.visible = False
+            self.frameIndex = 0
+
+    def draw(self, surf):
+        if not self.visible:
+            return
+        frameList = self.animations[self.currentAnimation]
+        frame = frameList[int(self.frameIndex)]
+        
+        surf.blit(frame, (0,-70))
+
 class Particle:
     def __init__(self, loc, velocity, timer):
         self.x = loc[0]
@@ -219,7 +260,7 @@ class Emitter:
             particle = Particle(pos, vel, size)
 
             # Add a custom wobble timer (for smooth randomness)
-            particle.wobble = random.uniform(0, 100)
+            particle.wobble = random.uniform(9, 100)
 
             self.particles.append(particle)
 

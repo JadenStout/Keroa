@@ -123,6 +123,50 @@ class Tile:
     def open(self):
         self.collideable = not self.collideable
 
+class FallThrough(Tile):
+    def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
+        super().__init__(x, y, w, 12, type, typeIdentifier, scale=1)
+
+        #This tile is an animated tile later on I will make a AnimatedTile class that holds most information for this class
+        if self.type == 78:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/78.png')).convert_alpha()
+        elif self.type == 79:
+            windSheet = pygame.image.load(utils.resource_path(f'assets/0/79.png')).convert_alpha()
+        
+        self.animationsInfo = animationsInfo.copy()
+        self.animations = utils.get_sprites(windSheet, self.animationsInfo)
+        self.currentAnimation = "idle"
+        self.frame = self.animations[self.currentAnimation][0]
+        self.frameIndex = 0
+        
+    def update(self):
+        # just updated the current image of the lever with the frameIndex
+        self.frame = self.animations[self.currentAnimation][int(self.frameIndex)]
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        # basically a trigger off animation
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount: # when the animation is done it does not loop
+            self.frameIndex = 0
+
+        if not self.timer:
+            self.fall_through()
+            if self.cooldown <= self.maxCoolDown:
+                self.cooldown += 1
+            else:
+                self.timer = 40
+                self.cooldown = 0
+                self.collideable = True
+                self.currentAnimation = "idle"
+    
+    # this is a helper function that just makes the block have no collision
+    def fall_through(self):
+        self.frameIndex = 0
+        self.currentAnimation = "clear"
+        self.collideable = False
+
 # -------------------------------------------------- Door that breaks with hit a certain amount -------
 class BreakalbeDoor(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, scale):

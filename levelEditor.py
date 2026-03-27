@@ -159,6 +159,14 @@ extraTypeInfo = {
             "playing": [[64, 64], 13, 0.12],
             "idle": [[64, 64], 1, 0.2],
         },
+        78: {
+            "idle": [[64, 64], 1, 0.12],
+            "clear": [[64, 64], 1, 0.2],
+        },
+        79: {
+            "idle": [[64, 64], 1, 0.12],
+            "clear": [[64, 64], 1, 0.2],
+        },
     },
     1: {
         0: {
@@ -194,6 +202,8 @@ types = {
         75: [pygame.image.load(utils.resource_path('assets/0/75.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         76: [pygame.image.load(utils.resource_path('assets/0/76.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         77: [pygame.image.load(utils.resource_path('assets/0/77.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        78: [pygame.image.load(utils.resource_path('assets/0/78.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+        79: [pygame.image.load(utils.resource_path('assets/0/79.png')).convert_alpha().subsurface((0, 0, 64, 64))],
     },
     1: { # - Entities -
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -244,6 +254,11 @@ def draw_image_rect(tile, speed):
                 tile.rect.y - camera[1] * speed))
     elif (tile.type == 73 and tile.typeIdentifier == 0):
             tile.update(gameSurface, camera)
+    elif ((tile.type == 78 or tile.type == 79) and tile.typeIdentifier == 0):
+            tile.update()
+            gameSurface.blit(tile.frame,
+                (tile.rect.x - camera[0] * speed,
+                tile.rect.y - camera[1] * speed))
     elif ((tile.type == 74 or tile.type == 75 or tile.type == 76 or tile.type == 77) and tile.typeIdentifier == 0):
             tile.update()
             gameSurface.blit(tile.frame,
@@ -542,6 +557,10 @@ def new_tile(current_tile, tiles):
             tile = utils.Wind(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, windDelay)
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 0 and (type[1] == 78 or type[1] == 79):
+                tile = utils.FallThrough(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1)
+                tile.image_type = True
+                tiles[f'layer_{layer}'].append(tile)
         else:
             tile = utils.Tile(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0])
             tile.image_type = True

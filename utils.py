@@ -8,7 +8,7 @@ image_types = { # this is used for establishing the tiles and their indicies
         34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46,
         47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
         60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 73,
-        74, 75, 76, 77],
+        74, 75, 76, 77, 78, 79],
     1: [0, 1, 2]
 }
 
@@ -552,9 +552,9 @@ def build_layer_surface(layer_name, tiles, types):
 
 def draw_mouse(realmx, realmy, surface, controller, clicking):
     if controller is None:
-        pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 8, 1)
+        pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 13, 1)
         if clicking:
-            pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 4)
+            pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 9)
 
 # ---------------------------------------------------------- Helper function for loading levels -------
 def load_level(extraTypeInfo, types, filename="maps/map.txt"):
@@ -618,6 +618,10 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
 
             elif typeIdentifier == 0 and type in (74,75,76,77):
                 tile = Wind(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale, windDelay)
+                tile.image_type = True
+            
+            elif typeIdentifier == 0 and type in (78, 79):
+                tile = FallThrough(x, y, w, h, type, typeIdentifier, extraTypeInfo[typeIdentifier][type], scale)
                 tile.image_type = True
 
             else:

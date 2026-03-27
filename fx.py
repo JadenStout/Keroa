@@ -358,7 +358,7 @@ class Emitter:
 
 emitter = Emitter(0.1)
 camera = [0,0]
-emitter.state = "start_screen"
+emitter.state = "splash"
 sparks = []
 
 while running:

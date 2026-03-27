@@ -22,7 +22,7 @@ class Game():
             "1920x1080": (1920, 1080),
         }
 
-        self.currentResolution = "1080x640"
+        self.currentResolution = "960x540"
 
         self.screenWidth, self.screenHeight = (1920, 1080)
 
@@ -113,6 +113,14 @@ class Game():
                     "playing": [[64, 64], 13, 0.12],
                     "idle": [[64, 64], 1, 0.2],
                 },
+                78: {
+                    "idle": [[64, 64], 1, 0.12],
+                    "clear": [[64, 64], 1, 0.2],
+                },
+                79: {
+                    "idle": [[64, 64], 1, 0.12],
+                    "clear": [[64, 64], 1, 0.2],
+                },
             },
             1: {
                 0: {
@@ -143,7 +151,9 @@ class Game():
                 7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
                 8: (34, 32, 52),
                 72: (22, 20, 40),
-                73: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha()]
+                73: [pygame.image.load(utils.resource_path('assets/0/73.png')).convert_alpha()],
+                78: [pygame.image.load(utils.resource_path('assets/0/78.png')).convert_alpha().subsurface((0, 0, 64, 64))],
+                79: [pygame.image.load(utils.resource_path('assets/0/79.png')).convert_alpha().subsurface((0, 0, 64, 64))],
             },
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
@@ -415,6 +425,17 @@ class Game():
 
         self.cloudManager = utils.CloudManager([-500, 500], self.cloudImages)
 
+        self.stormInfo = {
+            "comeIn": [[960, 190], 13, 0.25],
+            "comeOut": [[960, 190], 13, 0.25],
+            "storm": [[960, 190], 1, 0.25]
+        }
+
+        self.stormAnimations = utils.get_sprites(pygame.image.load(utils.resource_path('assets/rainClouds.png')).convert_alpha(), self.stormInfo)
+
+        self.storm = Storm(self.stormAnimations, self.stormInfo)
+        self.storm.comeIn()
+
     def load_level(self, newLevel):
         self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
         
@@ -436,6 +457,18 @@ class Game():
                 if tile.type == 0 and tile.typeIdentifier == 1:
                     self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
                     self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
+
+    def respawn(self):
+        for tile in self.tiles['layer_0']:
+            if tile.type == 0 and tile.typeIdentifier == 1:
+                self.player.x, self.player.y = tile.rect.x, tile.rect.bottom - self.player.height
+                self.player.rect.x, self.player.rect.y = tile.rect.x, tile.rect.bottom - self.player.height
+        self.rainLength = 100
+        self.storm.comeIn()
+        self.player.current_animation = "respawn"
+        self.player.frame_index = 0
+        self.player.startDelay -= 1
+        self.player.health = 1
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
@@ -495,11 +528,15 @@ class Game():
         elif (tile.type == 2 and tile.typeIdentifier == 1):
             tile.mechanics(self.player)
             tile.update(dt, self.gameSurface, self.camera, self.tiles)
-            if self.player.attackRect != None and self.player.attackRect.colliderect(tile.rect) and tile.health != 0:
-                tile.health = 0
-                self.sparkEmitter.state = "soul"
-                for num in range(0, 10):
-                    self.sparks.append(Spark([tile.rect.center[0], tile.rect.center[1]], math.radians(random.randint(0, 360)), random.randint(3,12), (255,255,255), 3))
+            if self.player.attackRect != None and self.player.attackRect.colliderect(tile.rect) and tile.health != 0 and self.player.inventory["secondary slot"] != 0:
+                if self.player.inventory["secondary slot"].level > 0:
+                    self.player.inventory["secondary slot"].set_display_level(self.player.inventory["secondary slot"].level - 1)
+                    self.player.inventory["secondary slot"].level -= 1
+                    tile.health = 0
+                    self.sparkEmitter.state = "splash"
+                    self.sparkEmitter.make_splash([tile.rect.center[0], tile.rect.center[1]])
+            elif self.player.rect.colliderect(tile.rect) and tile.health != 0:
+                self.player.health = 0
 
         elif (tile.type == 7 and tile.typeIdentifier == 0):
             tile.update()
@@ -571,6 +608,13 @@ class Game():
             self.gameSurface.blit(tile.frame,
                 (tile.rect.x - self.camera[0] * speed,
                 tile.rect.y - self.camera[1] * speed))
+            
+        elif ((tile.type == 78 or tile.type == 79) and tile.typeIdentifier == 0):
+            tile.update()
+            self.gameSurface.blit(tile.frame,
+                (tile.rect.x - self.camera[0] * speed,
+                tile.rect.y - self.camera[1] * speed))
+            
         else:
             self.gameSurface.blit(self.types[tile.typeIdentifier][tile.type][0],
                 (tile.rect.x - self.camera[0] * speed,
@@ -705,6 +749,10 @@ class Game():
 
     def render_game(self, dt, last_stack):
         self.render_tiles(dt)
+
+        self.storm.update()
+        self.storm.draw(self.gameSurface)
+
         if self.lightingEnabled:
             self.darkness.begin()
             self.darkness.apply(self.player_light)
@@ -829,6 +877,9 @@ class Game():
         else:
             self.rainTimer = 0
 
+        if len(self.rainEmitter.particles) == 0 and not self.storm.currentAnimation == "comeOut" and self.rainTimer == 0:
+            self.storm.comeOut()
+
         self.player.update(dt, keys, self.tiles, self.controller, (mx, my), self.camera)
         if self.player.spawn:
             self.player.spawn = False
@@ -877,9 +928,14 @@ class Game():
 
             self.rainChance = random.randrange(0, 5000)
             if self.rainChance == 50:
+                if self.rainLength == 0:
+                    self.storm.comeIn()
                 self.rainLength += 300
 
             if self.pickup_delay > 0: self.pickup_delay -= 1
+
+            if self.player.deathTimer >= 200:
+                self.respawn()
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -891,7 +947,7 @@ class Game():
                         self.state = "InGameStateSettings"
 
                     if event.key == pygame.K_RCTRL:
-                        self.rainLength += 100
+                        self.player.health = 0
 
                     if event.key == pygame.K_r:
                         self.restart = True

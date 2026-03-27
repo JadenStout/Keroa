@@ -125,6 +125,8 @@ class Player:
         self.spawn = False
         self.spawnDelay = 30
 
+        self.deathTimer = 0
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -246,8 +248,11 @@ class Player:
         
         if self.spawnDelay >= 0:
             self.spawnDelay -= 1
-        if self.spawnDelay == 0:
-            self.sounds["spawn"][0].play()
+
+        if self.health <= 0 and self.spawnDelay <= 0:
+            self.deathTimer += 1
+        else:
+            self.deathTimer = 0
 
         if self.debug:
             self.velocity.xy = (0, 0)
@@ -498,7 +503,8 @@ class Player:
         self.update_animation()
 
         if self.on_ground and self.ground_tile != None:
-            if tiles['layer_0'][self.ground_tile].type == 5:
+            if tiles['layer_0'][self.ground_tile].type == 78 or tiles['layer_0'][self.ground_tile].type == 79:
+                print(tiles['layer_0'][self.ground_tile].timer)
                 tiles['layer_0'][self.ground_tile].timer -= 1
 
                 if tiles['layer_0'][self.ground_tile].timer <= 0:
@@ -526,7 +532,7 @@ class Player:
                         self.spawnLevel = tile.level
                         self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip:
+                    if self.grip and not (tile.type == 78 or tile.type == 79):
                         self.enter_wall_stick(1)
                 elif self.velocity.x < 0:
                     self.rect.left = tile.rect.right
@@ -536,7 +542,7 @@ class Player:
                         self.spawnLevel = tile.level
                         self.spawn = True
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
-                    if self.grip:
+                    if self.grip and not (tile.type == 78 or tile.type == 79):
                         self.enter_wall_stick(-1)
                 self.x = self.rect.x
 
@@ -561,7 +567,7 @@ class Player:
                     self.on_ground = True
                     self.ground_tile = num
 
-                elif self.velocity.y < 0: 
+                elif self.velocity.y < 0:
                     self.rect.top = tile.rect.bottom
                     self.y = self.rect.y
                     self.velocity.y = 0
