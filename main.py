@@ -376,13 +376,14 @@ class Game():
 
         self.map_pos = {
             0: [833, 950],
-            1: [853, 924],
-            2: [909, 909],
-            3: [953, 882],
-            4: [982, 831],
-            5: [1025, 817],
-            6: [1070, 799],
-            7: [1091, 771],
+            1: [833, 950],
+            2: [853, 924],
+            3: [909, 909],
+            4: [953, 882],
+            5: [982, 831],
+            6: [1025, 817],
+            7: [1070, 799],
+            8: [1091, 771],
         }
 
         self.mapMarkerImg = pygame.image.load(utils.resource_path('assets/mapMarker.png')).convert_alpha()
@@ -428,7 +429,7 @@ class Game():
         self.player.startDelay -= 1
         self.player.health = 1
         self.player.weapon_frame_index = None
-        self.player.attackRect = None   # ← ADD THIS
+        self.player.attackRect = None
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
@@ -650,7 +651,8 @@ class Game():
 
     def render_tiles(self, dt):
         # sort layers numerically so draw order is correct
-        self.cloudManager.update(self.gameSurface, self.camera, self.player)
+        if self.currentMapIndex > 1:
+            self.cloudManager.update(self.gameSurface, self.camera, self.player)
 
 
         for layer_name in self.sorted_layers:
@@ -723,12 +725,19 @@ class Game():
 
     def render_graphics(self, dt):
         self.window.fill((0,0,0))
-        self.gameSurface.fill((87, 130, 220))
+        self.gameSurface.fill((0,0,0))
         last_stack = self.ui_stack.copy()
         realmx = pygame.mouse.get_pos()[0]
         realmy = pygame.mouse.get_pos()[1]
 
         if self.state == "GameState":
+            if self.currentMapIndex == 0:
+                self.gameSurface.fill((20,20,20))
+            elif self.currentMapIndex == 1:
+                self.gameSurface.fill((87, 130, 220))
+            else:
+                self.gameSurface.fill((0,0,0))
+
             self.render_game(dt, last_stack)
 
         elif self.state == "MainMenuState":
@@ -1007,7 +1016,7 @@ class Game():
                 self.maxButtons = len(self.buttons["WorldSelectionState"])
                 for buttonName, button in self.buttons["WorldSelectionState"].items():
                     if button.colliding:
-                        if self.currentMapIndex == 0:
+                        if self.currentMapIndex == 1:
                             self.items = [
                                 Barrel(
                                     self.itemInfo["barrel"],
