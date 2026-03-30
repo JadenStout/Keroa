@@ -251,12 +251,9 @@ class Game():
                 "Options": [self.fonts["MenuHeader"].render("Settings", True, (255,255,255)),
                     (self.window.get_width()/2 - self.fonts["MenuHeader"].render("Settings", True, (255,255,255)).get_width()/2,
                     200)],
-                "display_resolution": [self.fonts["MenuSub"].render("display resolution:", True, (255,255,255)),
+                "lighting": [self.fonts["MenuSub"].render("lighting:", True, (255,255,255)),
                     (self.window.get_width()/3.5,
-                    self.window.get_height()/16*4)],
-                "screen_size": [self.fonts["MenuSub"].render("screen size:", True, (255,255,255)),
-                    (self.window.get_width()/3.5,
-                    self.window.get_height()/16*10)],
+                    self.window.get_height()/16*5)],
             }
         }
 
@@ -290,69 +287,8 @@ class Game():
                     (140,100,100),
                     "back",
                     (1, 1), True),
-                "960x540r": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*4),
-                    (225, 40),
-                    (20,20,20),
-                    "960x540",
-                    (1, 1), True),
-                "1080x640r": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*5),
-                    (225, 40),
-                    (20,20,20),
-                    "1080x640",
-                    (1, 1), True),
-                "1280x720r": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*6),
-                    (225, 40),
-                    (20,20,20),
-                    "1280x720",
-                    (1, 1), True),
-                "1600x900r": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*7),
-                    (225, 40),
-                    (20,20,20),
-                    "1600x900",
-                    (1, 1), True),
-                "1920x1080r": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*8),
-                    (225, 40),
-                    (20,20,20),
-                    "1920x1080",
-                    (1, 1), True),
-                
-                "960x540d": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*10),
-                    (225, 40),
-                    (20,20,20),
-                    "960x540",
-                    (1, 1), True),
-                "1080x640d": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*11),
-                    (225, 40),
-                    (20,20,20),
-                    "1080x640",
-                    (1, 1), True),
-                "1280x720d": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*12),
-                    (225, 40),
-                    (20,20,20),
-                    "1280x720",
-                    (1, 1), True),
-                "1600x900d": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*13),
-                    (225, 40),
-                    (20,20,20),
-                    "1600x900",
-                    (1, 1), True),
-                "1920x1080d": utils.Button(
-                    (self.window.get_width()/3.5 * 2, self.window.get_height()/16*14),
-                    (225, 40),
-                    (20,20,20),
-                    "1920x1080",
-                    (1, 1), True),
                 "lighting": utils.Button(
-                    (self.window.get_width()/3.5, self.window.get_height()/16*15),
+                    (self.window.get_width()/1.5, self.window.get_height()/16*5),
                     (225, 40),
                     (20,20,20),
                     "lighting Enabled?",
