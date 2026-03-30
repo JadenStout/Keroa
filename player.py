@@ -177,7 +177,7 @@ class Player:
         if pressed and not self.mouseWasPressed:
             self.mouseWasPressed = True
             return True
-
+        
         if not pressed:
             if self.attackCooldown < self.attackCooldownMax:
                 self.attackCooldown += 1

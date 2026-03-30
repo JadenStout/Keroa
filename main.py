@@ -436,6 +436,28 @@ class Game():
         self.storm = Storm(self.stormAnimations, self.stormInfo)
         self.storm.comeIn()
 
+        self.map = pygame.image.load(utils.resource_path('assets/map.png')).convert_alpha()
+
+        self.map_pos = {
+            0: [833, 950],
+            1: [853, 924],
+            2: [909, 909],
+            3: [953, 882],
+            4: [982, 831],
+            5: [1025, 817],
+            6: [1070, 799],
+            7: [1091, 771],
+        }
+
+        self.mapMarkerImg = pygame.image.load(utils.resource_path('assets/mapMarker.png')).convert_alpha()
+        self.mapMarker = pygame.rect.Rect(0, 0, 31, 27)
+
+    def handle_map(self, surf):
+        self.mapMarker.centerx = self.map_pos[self.currentMapIndex][0]
+        self.mapMarker.centery = self.map_pos[self.currentMapIndex][1]
+        surf.blit(self.map, (0,0))
+        surf.blit(self.mapMarkerImg, (self.mapMarker.x, self.mapMarker.y))
+
     def load_level(self, newLevel):
         self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
         
@@ -469,6 +491,8 @@ class Game():
         self.player.frame_index = 0
         self.player.startDelay -= 1
         self.player.health = 1
+        self.player.weapon_frame_index = None
+        self.player.attackRect = None   # ← ADD THIS
 
     def pickup_item(self, item, itemSlot):
         if not self.pickup_delay:
@@ -651,9 +675,9 @@ class Game():
                     self.sparkEmitter.state = "spark"
                     for num in range(0, 10):
                         if self.player.facing_right:
-                            self.sparks.append(Spark([tile.rect.right, tile.rect.center[1]], math.radians(random.randint(-90-35, 90+35)), random.randint(6, 8), (255,255,255), 2))
+                            self.sparks.append(Spark([tile.rect.center[0], tile.rect.center[1]], math.radians(random.randint(0, 360)), random.randint(4, 6), (255,255,255), 2))
                         if not self.player.facing_right:
-                            self.sparks.append(Spark([tile.rect.left, tile.rect.center[1]], math.radians(random.randint(90+35, 270-35)), random.randint(6, 8), (255,255,255), 2))
+                            self.sparks.append(Spark([tile.rect.center[0], tile.rect.center[1]], math.radians(random.randint(0,360)), random.randint(4, 6), (255,255,255), 2))
                            
             if tile.type == 8 and tile.typeIdentifier == 0: # --------------------------------------------- Breakable Door ----
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
@@ -834,6 +858,7 @@ class Game():
             self.draw_text(self.state)
 
         elif self.state == "WorldSelectionState":
+            self.handle_map(self.window)
             for index, (buttonName, button) in enumerate(self.buttons["WorldSelectionState"].items()):
                 if self.controller == None:
                     button.update(self.window, True, False, self.controller)
@@ -865,6 +890,7 @@ class Game():
             self.axisReady = True
 
     def update_game(self, dt, keys, mx, my):
+        self.cloudManager.range = [self.player.rect.bottom, self.player.rect.bottom + 700]
         if self.updateRain:
             if self.rainLength > 0:
                 self.rainLength -= 1
@@ -1045,7 +1071,6 @@ class Game():
                 self.maxButtons = len(self.buttons["WorldSelectionState"])
                 for buttonName, button in self.buttons["WorldSelectionState"].items():
                     if button.colliding:
-                        self.currentMapIndex = int(buttonName[-1])
                         if self.currentMapIndex == 0:
                             self.items = [
                                 Barrel(

@@ -35,7 +35,7 @@ class CloudManager:
         self.images = images
         self.cloudCount = 2
         self.clouds = []
-        self.maxClouds = 5
+        self.maxClouds = 10
         self.rarity = 500
         self.spawn_timer = 0
         self.h_range = [-500, 500]
