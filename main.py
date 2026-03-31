@@ -409,6 +409,8 @@ class Game():
             }
         }
 
+        self.sky = pygame.image.load(utils.resource_path('assets/sky.png')).convert_alpha()
+
     def draw_tutorial_text(self, surf):
         if self.controller != None:
             for textName, text in self.tutorial_text["controller"].items():
@@ -748,6 +750,7 @@ class Game():
                     self.window.blit(textData[0], textData[1])
 
     def render_game(self, dt, last_stack):
+        self.gameSurface.blit(self.sky, (0,0))
         self.render_tiles(dt)
 
         self.storm.update()
