@@ -116,6 +116,7 @@ tiles = {
 static_tiles = {}
 
 layer_speeds = {
+    -7: 0,
     -6: 1.0,
     -5: 1.0,
     -4: 1.0,
@@ -197,7 +198,7 @@ types = {
         7: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         8: (34, 32, 52),
         72: (22, 20, 40),
-        73: [pygame.image.load(utils.resource_path('assets/0/7.png')).convert_alpha()],
+        73: [pygame.image.load(utils.resource_path('assets/0/73.png')).convert_alpha()],
         74: [pygame.image.load(utils.resource_path('assets/0/74.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         75: [pygame.image.load(utils.resource_path('assets/0/75.png')).convert_alpha().subsurface((0, 0, 64, 64))],
         76: [pygame.image.load(utils.resource_path('assets/0/76.png')).convert_alpha().subsurface((0, 0, 64, 64))],
@@ -216,6 +217,7 @@ types = {
 for num in range(9,72):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+
 
 # --------------------------------------------------- used in general to get the mouse position -------
 def get_game_mouse_pos():
@@ -549,7 +551,7 @@ def new_tile(current_tile, tiles):
         elif type[0] == 0 and type[1] == 73:
                 tileKey = int(input("Enter a numerical key for the door: "))
                 tileLevel = input("Enter the level for the door: ")
-                tile = utils.SectioningDoor(left, top, w, h, type[1], type[0], 1, tileKey, tileLevel)
+                tile = utils.SectioningDoor(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][type[1]], 1, tileKey, tileLevel)
                 tile.image_type = True
                 tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and (type[1] == 74 or type[1] == 75 or type[1] == 76 or type[1] == 77):
@@ -658,7 +660,7 @@ while running:
         image_type = False
 
     if selected_tile != None:
-        if selected_tile[1].typeIdentifier == 1:
+        if selected_tile[1].typeIdentifier == 1 or selected_tile[1].type == 73:
             selected_tile[1].facingRight = flip
 
     for event in pygame.event.get():

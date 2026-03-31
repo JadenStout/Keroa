@@ -175,6 +175,7 @@ class Game():
             self.image_types[0].append(num)
 
         self.layer_speeds = {
+            -7: 0,
             -6: 0.2,
             -5: 0.5,
             -4: 0.5,
@@ -388,6 +389,33 @@ class Game():
 
         self.mapMarkerImg = pygame.image.load(utils.resource_path('assets/mapMarker.png')).convert_alpha()
         self.mapMarker = pygame.rect.Rect(0, 0, 31, 27)
+        
+        self.frontTutorialFront = pygame.font.Font(utils.resource_path("assets/Ghostmeat Front.otf"), 16)
+        self.frontTutorialBack = pygame.font.Font(utils.resource_path("assets/Ghostmeat Back.otf"), 16)
+
+        self.tutorial_text = {
+            "keyboard": {
+                0: [pygame.image.load(utils.resource_path('assets/tutorial/0.png')).convert_alpha(), [-175, 147]],
+                1: [pygame.image.load(utils.resource_path('assets/tutorial/4.png')).convert_alpha(), [192, 160]],
+                2: [pygame.image.load(utils.resource_path('assets/tutorial/3.png')).convert_alpha(), [1404, 149]],
+                3: [self.frontTutorialFront.render("clouds have a timer!", True, (255,255,255)), [1900, 102]]
+            },
+            "controller": {
+                0: [pygame.image.load(utils.resource_path('assets/tutorial/1.png')).convert_alpha(), [-135, 127]],
+                1: [pygame.image.load(utils.resource_path('assets/tutorial/2.png')).convert_alpha(), [-125, 157]],
+                2: [pygame.image.load(utils.resource_path('assets/tutorial/6.png')).convert_alpha(), [192, 160]],
+                3: [pygame.image.load(utils.resource_path('assets/tutorial/5.png')).convert_alpha(), [1404, 149]],
+                4: [self.frontTutorialFront.render("cloud have a timer!", True, (255,255,255)), [1900, 102]]
+            }
+        }
+
+    def draw_tutorial_text(self, surf):
+        if self.controller != None:
+            for textName, text in self.tutorial_text["controller"].items():
+                surf.blit(text[0], [text[1][0] - self.camera[0], text[1][1] - self.camera[1]])
+        else:
+            for textName, text in self.tutorial_text["keyboard"].items():
+                surf.blit(text[0], [text[1][0] - self.camera[0], text[1][1] - self.camera[1]])
 
     def handle_map(self, surf):
         self.mapMarker.centerx = self.map_pos[self.currentMapIndex][0]
@@ -398,6 +426,16 @@ class Game():
     def load_level(self, newLevel):
         self.tiles = utils.load_level(self.extraTypeInfo, self.types, utils.resource_path(f"maps/level{self.currentMapIndex}.txt")) #, self.layer_cache, self.static_tiles
         
+        if self.currentMapIndex == 1:
+            self.items = [
+                Barrel(
+                    self.itemInfo["barrel"],
+                    [720, 295],
+                    [32, 39],
+                    pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
+                    self.controller),
+                ]
+
         self.sorted_layers = sorted(
             self.tiles.keys(),
             key=lambda l: int(l.split("_")[1])
@@ -722,6 +760,9 @@ class Game():
 
         if last_stack != self.ui_stack:
             self.draw_ui()
+        
+        if self.currentMapIndex == 0:
+            self.draw_tutorial_text(self.gameSurface)
 
     def render_graphics(self, dt):
         self.window.fill((0,0,0))
@@ -923,6 +964,9 @@ class Game():
                     if event.key == pygame.K_r:
                         self.restart = True
                         self.running = False
+                    
+                    if event.key == pygame.K_h:
+                        print(f"{pygame.mouse.get_pos()[0]/2 + self.camera[0]}, {pygame.mouse.get_pos()[1]/2 + self.camera[1]}")
 
                 if self.controller is None:
                     if event.type == pygame.MOUSEBUTTONDOWN:
@@ -1016,15 +1060,6 @@ class Game():
                 self.maxButtons = len(self.buttons["WorldSelectionState"])
                 for buttonName, button in self.buttons["WorldSelectionState"].items():
                     if button.colliding:
-                        if self.currentMapIndex == 1:
-                            self.items = [
-                                Barrel(
-                                    self.itemInfo["barrel"],
-                                    [720, 295],
-                                    [32, 39],
-                                    pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
-                                    self.controller),
-                                ]
                         self.load_level(False)
                         self.state = "GameState"
                         self.controllerDelay = 30

@@ -387,8 +387,16 @@ class Player:
             if self.current_animation != "respawn" and self.current_animation != "dead":
                 self.grip = controller.get_button(5)
 
+                # --- JUMP (add clouds like keyboard) ---
                 if self.jump_pressed and self.on_ground and not self.keyDelay > 0:
                     self.keyDelay = 10
+
+                    # particles
+                    self.emitter.particles = []
+                    self.emitter.state = "clouds"
+                    self.emitter.cloud_pos = [self.rect.centerx, self.rect.bottom]
+                    self.emitter.make_clouds("down", [self.rect.centerx, self.rect.bottom])
+
                     self.velocity.y = -self.jump_power
                     self.on_ground = False
 
@@ -396,6 +404,7 @@ class Player:
                 deadzoneX = 0.2
                 deadzoneY = 0.5
 
+                # --- MOVEMENT (add dirt particles like keyboard) ---
                 if abs(axisX) < deadzoneX:
                     self.velocity.x = 0
                 else:
@@ -403,8 +412,17 @@ class Player:
 
                     if axisX < 0:
                         self.facing_right = False
+
+                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                            self.emitter.state = "dirt"
+                            self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+
                     else:
                         self.facing_right = True
+
+                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                            self.emitter.state = "dirt"
+                            self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
 
                 axisY = controller.get_axis(1)
 
@@ -416,22 +434,24 @@ class Player:
                 else:
                     self.upAttack = None
 
+                # --- ATTACK (unchanged) ---
                 if self.left_trigger(controller) and self.attackCooldown == self.attackCooldownMax and self.attackRect is None:
                     controller.rumble(10, 20, 100)
                     self.attackCooldown = 0
                     self.weapon_frame_index = 0
+
                     if self.upAttack != None:
                         if self.upAttack: 
                             self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
                             self.currentAttackAnimation = "handUp"
-                        if not self.upAttack:
+                        else:
                             self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
                             self.currentAttackAnimation = "handDown"
                     else:
                         if self.facing_right: 
                             self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
                             self.currentAttackAnimation = "handRight"
-                        if not self.facing_right:
+                        else:
                             self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
                             self.currentAttackAnimation = "handLeft"
 
