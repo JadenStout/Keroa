@@ -50,12 +50,6 @@ class NPC(Tile):
                     (screenHeight - 30) - (textRect.height * 2) - padding)
                 ]
 
-                ui_stacked_items[2] = [ # places the pfp on top of it all
-                    self.scaledpfp,
-                    ((screenWidth / 2) - (backdropWidth / 2) - (58*self.gui_size),
-                    (screenHeight - 30) - (textRect.height * 3)/2 - (32*self.gui_size) - padding)
-                ]
-
         return ui_stacked_items
     
     # basic update method used for updating information and drawing
@@ -75,6 +69,7 @@ class NPC(Tile):
 
     def draw(self, surf, camera):
         # get the current list of sprite slices of the spritesheet
+        self.facingRight = False
         frameList = self.animations[self.currentAnimation]
         frame = frameList[int(self.frameIndex)]
         
@@ -115,6 +110,30 @@ class ElderToad(NPC):
         if random.randint(0, 500) == 17 and self.currentAnimation != "blink":
             self.currentAnimation = "blink"
         
+        self.draw(surf, camera)
+
+class SunflowerGaurd(NPC):
+    def __init__(self, x, y, w, h, type, animationsInfo, scale=1):
+        super().__init__(x, y, w, h, type, animationsInfo, scale=1)
+
+        # this class is instantiated from the NPC class
+        self.text = {
+            1: self.font.render("Hello Ronoko.", False, (255,255,255)),
+            2: self.font.render("Welcome to Wymere", False, (255,255,255)),
+            3: self.font.render("You may not enter!", False, (255,255,255)),
+        }
+
+        self.facingRight = False
+
+    def update(self, surf, camera): # created a custom update method due to unique blinking functionality
+        info = self.animationsInfo[self.currentAnimation]
+        frameSpeed = info[2]
+        frameCount = info[1]
+
+        self.frameIndex += frameSpeed
+        if self.frameIndex >= frameCount:
+            self.frameIndex = 0
+
         self.draw(surf, camera)
 
 # ------------------------------------------------------------------ An istantiated type of NPC -------

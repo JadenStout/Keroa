@@ -9,7 +9,7 @@ image_types = { # this is used for establishing the tiles and their indicies
         47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
         60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 73,
         74, 75, 76, 77, 78, 79, 80, 81, 82],
-    1: [0, 1, 2]
+    1: [0, 1, 2, 3]
 }
 
 # ---------------------------------------------------- Used for the LevelEditor (just a slider) -------
@@ -600,6 +600,11 @@ def load_level(extraTypeInfo, types, filename="maps/map.txt"):
 
             elif typeIdentifier == 1 and type == 2:
                 tile = Pig(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
+                tile.facingRight = flip
+                tile.image_type = True
+            
+            elif typeIdentifier == 1 and type == 3:
+                tile = SunflowerGaurd(x, y, w, h, type, extraTypeInfo[typeIdentifier][type], scale)
                 tile.facingRight = flip
                 tile.image_type = True
 

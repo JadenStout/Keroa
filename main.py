@@ -135,7 +135,10 @@ class Game():
                     "charging": [[67, 53], 7, 0.15],
                     "dying": [[67, 53], 5, 0.12],
                     "dead": [[67, 53], 5, 0.12],
-                }
+                },
+                3: {
+                    "idle": [[64, 128], 1, 0.12],
+                },
             }
         }
 
@@ -158,7 +161,8 @@ class Game():
             1: { # - Entities -
                 0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
                 1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), self.extraTypeInfo[1][1])["idle"][0]],
-                2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), self.extraTypeInfo[1][2])["idle"][0]]
+                2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), self.extraTypeInfo[1][2])["idle"][0]],
+                3: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/3.png')).convert_alpha(), self.extraTypeInfo[1][3])["idle"][0]],
             }
         }
 
@@ -178,7 +182,7 @@ class Game():
             self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
             self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
             self.image_types[0].append(num)
-            
+
         self.layer_speeds = {
             -7: 0,
             -6: 0.2,
@@ -416,6 +420,8 @@ class Game():
 
         self.sky = pygame.image.load(utils.resource_path('assets/sky.png')).convert_alpha()
 
+        self.spam_delay = 0
+
     def draw_tutorial_text(self, surf):
         if self.controller != None:
             for textName, text in self.tutorial_text["controller"].items():
@@ -543,6 +549,9 @@ class Game():
                     self.sparkEmitter.make_splash([tile.rect.center[0], tile.rect.center[1]])
             elif self.player.rect.colliderect(tile.rect) and tile.health != 0:
                 self.player.health = 0
+        elif (tile.type == 3 and tile.typeIdentifier == 1):
+            tile.update(self.gameSurface, self.camera)
+            self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
 
         elif (tile.type == 7 and tile.typeIdentifier == 0):
             tile.update()
@@ -642,12 +651,23 @@ class Game():
             )
 
     def handle_specific_tiles(self, layer_name, num, tile):
+        if self.spam_delay >= 0:
+            self.spam_delay -= 1
         if layer_name == 'layer_0':
             if tile.type == 5 and tile.typeIdentifier == 0: # ------------------------------------------------- Timed Tile ----
                 tile.update()
             if tile.type == 1 and tile.typeIdentifier == 1: # ------------------------------------------------- Elder Toad ----
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
                     tile.textCounter += 1
+                self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
+            if tile.type == 3 and tile.typeIdentifier == 1: # ------------------------------------------------- Elder Toad ----
+                if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
+                    print(self.spam_delay)
+                    print(tile.textCounter)
+                    if self.spam_delay <= 0:
+                        print("yes")
+                        tile.textCounter += 1
+                        self.spam_delay = 1600
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
             if tile.type == 7 and tile.typeIdentifier == 0 and self.player.on_ground: # --------------------------------- Lever ----
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect) and tile.currentAnimation == "idle" :

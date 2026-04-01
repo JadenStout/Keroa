@@ -182,7 +182,10 @@ extraTypeInfo = {
             "charging": [[67, 53], 7, 0.12],
             "dying": [[67, 53], 5, 0.12],
             "dead": [[67, 53], 5, 0.12],
-        }
+        },
+        3: {
+            "idle": [[64, 128], 1, 0.12],
+        },
     }
 }
 
@@ -210,7 +213,8 @@ types = {
         0: [pygame.image.load(utils.resource_path('assets/1/0.png')).convert_alpha()],
         # gets the first image from the entities animation
         1: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/1.png')).convert_alpha(), extraTypeInfo[1][1])["idle"][0]],
-        2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), extraTypeInfo[1][2])["idle"][0]]
+        2: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/2.png')).convert_alpha(), extraTypeInfo[1][2])["idle"][0]],
+        3: [utils.get_sprites(pygame.image.load(utils.resource_path('assets/1/3.png')).convert_alpha(), extraTypeInfo[1][3])["idle"][0]],
     }
 }
 
@@ -247,6 +251,9 @@ def draw_image_rect(tile, speed):
         tile.display_text(screenWidth, screenHeight)
     elif (tile.type == 2 and tile.typeIdentifier == 1):
         tile.update(dt, gameSurface, camera, tiles)
+    elif (tile.type == 3 and tile.typeIdentifier == 1):
+        tile.update(gameSurface, camera)
+        tile.display_text(screenWidth, screenHeight)
     elif (tile.type == 7 and tile.typeIdentifier == 0):
         tile.update()
         gameSurface.blit(tile.frame,
@@ -337,6 +344,9 @@ def handle_specific_tiles(layer_name, num, tile, speed):
         if (tile.type == 5 and tile.typeIdentifier == 0): # ------------------------------------------------- Timed Tile
             tile.update()
         if (tile.type == 1 and tile.typeIdentifier == 1): # ------------------------------------------------- Elder Toad
+            if player.attackRect and player.attackRect.colliderect(tile.rect):
+                tile.textCounter += 1
+        if (tile.type == 3 and tile.typeIdentifier == 1): # ------------------------------------------------- Elder Toad
             if player.attackRect and player.attackRect.colliderect(tile.rect):
                 tile.textCounter += 1
         if (tile.type == 7 and tile.typeIdentifier == 0) and player.on_ground: # --------------------------------- Lever
@@ -543,6 +553,10 @@ def new_tile(current_tile, tiles):
             tile = utils.Pig(posx, posy, 67, 53, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 1 and type[1] == 3:
+            tile = utils.SunflowerGaurd(posx, posy, 97, 92, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 0 and type[1] == 7:
             tile = utils.Lever(posx, posy, types[type[0]][type[1]][0].get_width(), types[type[0]][type[1]][0].get_height(), type[1], type[0], extraTypeInfo[0][7], 1)
             tile.image_type = True
@@ -622,6 +636,10 @@ def new_off_grid_tile(tiles):
             tiles[f'layer_{layer}'].append(tile)
         elif type[0] == 1 and type[1] == 2:
             tile = utils.Pig(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
+            tile.image_type = True
+            tiles[f'layer_{layer}'].append(tile)
+        elif type[0] == 1 and type[1] == 3:
+            tile = utils.SunflowerGaurd(posx, posy, w, h, type[1], extraTypeInfo[type[0]][type[1]])
             tile.image_type = True
             tiles[f'layer_{layer}'].append(tile)
         else: # if its not an NPC tile just move on with life
