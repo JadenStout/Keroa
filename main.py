@@ -421,6 +421,7 @@ class Game():
         self.sky = pygame.image.load(utils.resource_path('assets/sky.png')).convert_alpha()
 
         self.spam_delay = 0
+        self.show_map = False
 
     def draw_tutorial_text(self, surf):
         if self.controller != None:

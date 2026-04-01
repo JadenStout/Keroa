@@ -127,6 +127,8 @@ class Player:
 
         self.deathTimer = 0
 
+        self.show_map = False
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -239,6 +241,8 @@ class Player:
     def update(self, dt, keys, tiles, controller, mouse, camera):
         if controller != None:
             jump_down = controller.get_button(0)
+            self.show_map = controller.get_button(6)
+            print(self.show_map)
         else:
             jump_down = keys[pygame.K_SPACE]
 
