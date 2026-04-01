@@ -218,6 +218,9 @@ for num in range(9,72):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
 
+for num in range(80, 83):
+    types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
+    extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
 
 # --------------------------------------------------- used in general to get the mouse position -------
 def get_game_mouse_pos():

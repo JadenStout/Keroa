@@ -173,7 +173,12 @@ class Game():
             else:
                 self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
             self.image_types[0].append(num)
-
+        
+        for num in range(80, 83):
+            self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
+            self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+            self.image_types[0].append(num)
+            
         self.layer_speeds = {
             -7: 0,
             -6: 0.2,
@@ -750,7 +755,8 @@ class Game():
                     self.window.blit(textData[0], textData[1])
 
     def render_game(self, dt, last_stack):
-        self.gameSurface.blit(self.sky, (0,0))
+        if self.currentMapIndex != 0:
+            self.gameSurface.blit(self.sky, (0,0))
         self.render_tiles(dt)
 
         self.storm.update()
@@ -950,6 +956,7 @@ class Game():
             if self.pickup_delay > 0: self.pickup_delay -= 1
 
             if self.player.deathTimer >= 200:
+                print("respawn")
                 self.respawn()
 
             for event in pygame.event.get():

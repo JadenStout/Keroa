@@ -347,15 +347,21 @@ class Player:
                     self.velocity.y = -self.jump_power
                     self.on_ground = False
                 elif keys[pygame.K_a]:
-                    if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                        self.emitter.state = "dirt"
-                        self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+                    try:
+                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                            self.emitter.state = "dirt"
+                            self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+                    except:
+                        pass
                     self.velocity.x -= self.speed
                     self.facing_right = False
                 elif keys[pygame.K_d]:
-                    if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                        self.emitter.state = "dirt"
-                        self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
+                    try:
+                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                            self.emitter.state = "dirt"
+                            self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
+                    except:
+                        pass
                     self.velocity.x += self.speed
                     self.facing_right = True
                 
@@ -374,7 +380,7 @@ class Player:
                             self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 32, self.attackSize)
                             self.currentAttackAnimation = "handUp"
                         if not self.upAttack:
-                            self.attackRect = pygame.Rect(self.x, self.y + 32, 32, self.attackSize)
+                            self.attackRect = pygame.Rect(self.x, self.y + 32, 32, 200)
                             self.currentAttackAnimation = "handDown"
                     else:
                         if self.facing_right:
@@ -445,7 +451,7 @@ class Player:
                             self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
                             self.currentAttackAnimation = "handUp"
                         else:
-                            self.attackRect = pygame.Rect(self.x, self.y + 64, 64, self.attackSize)
+                            self.attackRect = pygame.Rect(self.x, self.y + 64, 64, 600)
                             self.currentAttackAnimation = "handDown"
                     else:
                         if self.facing_right: 
@@ -524,7 +530,6 @@ class Player:
 
         if self.on_ground and self.ground_tile != None:
             if tiles['layer_0'][self.ground_tile].type == 78 or tiles['layer_0'][self.ground_tile].type == 79:
-                print(tiles['layer_0'][self.ground_tile].timer)
                 tiles['layer_0'][self.ground_tile].timer -= 1
 
                 if tiles['layer_0'][self.ground_tile].timer <= 0:
@@ -623,7 +628,7 @@ class Player:
             if self.weapon_frame_index >= maxWeaponFrame:
                 self.weapon_frame_index = None    
                 self.attackRect = None  
-        
+
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
         surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
