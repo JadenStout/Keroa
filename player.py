@@ -242,7 +242,6 @@ class Player:
         if controller != None:
             jump_down = controller.get_button(0)
             self.show_map = controller.get_button(6)
-            print(self.show_map)
         else:
             jump_down = keys[pygame.K_SPACE]
 
@@ -352,18 +351,20 @@ class Player:
                     self.on_ground = False
                 elif keys[pygame.K_a]:
                     try:
-                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                            self.emitter.state = "dirt"
-                            self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+                        if self.ground_tile != None:
+                            if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                                self.emitter.state = "dirt"
+                                self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
                     except:
                         pass
                     self.velocity.x -= self.speed
                     self.facing_right = False
                 elif keys[pygame.K_d]:
                     try:
-                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                            self.emitter.state = "dirt"
-                            self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
+                        if self.ground_tile != None:
+                            if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                                self.emitter.state = "dirt"
+                                self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
                     except:
                         pass
                     self.velocity.x += self.speed
@@ -423,16 +424,24 @@ class Player:
                     if axisX < 0:
                         self.facing_right = False
 
-                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                            self.emitter.state = "dirt"
-                            self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+                        try:
+                            if self.ground_tile != None:
+                                if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                                    self.emitter.state = "dirt"
+                                    self.emitter.make_dirt([self.rect.left+15, self.rect.bottom])
+                        except:
+                            pass
 
                     else:
                         self.facing_right = True
 
-                        if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
-                            self.emitter.state = "dirt"
-                            self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
+                        try:
+                            if self.ground_tile != None:
+                                if self.on_ground and tiles['layer_0'][self.ground_tile].type == 0:
+                                    self.emitter.state = "dirt"
+                                    self.emitter.make_dirt([self.rect.right-15, self.rect.bottom])
+                        except:
+                            pass
 
                 axisY = controller.get_axis(1)
 

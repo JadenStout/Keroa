@@ -548,7 +548,7 @@ class Game():
                     tile.health = 0
                     self.sparkEmitter.state = "splash"
                     self.sparkEmitter.make_splash([tile.rect.center[0], tile.rect.center[1]])
-            elif self.player.rect.colliderect(tile.rect) and tile.health != 0:
+            elif self.player.rect.colliderect(tile.rect) and tile.health != 0 and (tile.facingRight != self.player.facing_right):
                 self.player.health = 0
         elif (tile.type == 3 and tile.typeIdentifier == 1):
             tile.update(self.gameSurface, self.camera)
