@@ -130,6 +130,8 @@ class Player:
 
         self.show_map = False
 
+        self.showHitbox = False
+
     def enter_wall_stick(self, normal):
         if self.on_ground:
             return
@@ -669,10 +671,11 @@ class Player:
             if self.currentAttackAnimation == "handLeft":
                 surf.blit(anim, (self.rect.left - camera[0] - 70, self.y - camera[1]))
         
-        pygame.draw.rect(surf, (255,0,0), (self.rect.x - camera[0], self.rect.y - camera[1], self.rect.w, self.rect.h), 2)
+        if self.showHitbox:
+            pygame.draw.rect(surf, (255,0,0), (self.rect.x - camera[0], self.rect.y - camera[1], self.rect.w, self.rect.h), 2)
 
-        if self.attackRect != None:
-            pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
+            if self.attackRect != None:
+                pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
         
         self.emitter.update(surf, camera)
         if self.emitter.state == "soul" or self.emitter.state == "spark":

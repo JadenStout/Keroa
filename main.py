@@ -449,7 +449,7 @@ class Game():
         self.spam_delay = 0
         self.show_map = False
 
-        self.playerName = "jaden"
+        self.playerName = "Alex"
         self.leaderBoard = utils.Leaderboard("https://keroa-4e870-default-rtdb.firebaseio.com/", self.playerName, self.controller)
         self.leaderBoard.get_times()
 

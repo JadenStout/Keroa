@@ -12,30 +12,29 @@ class Square:
     def __init__(self, x, y):
         self.rect = pygame.Rect(x, y, 20, 20)
         self.vel_y = 0
-        self.gravity = 0.5
+        self.gravity = 0.1
+        self.in_water = False
+        self.splashTime = 0
 
     def update(self, water):
-        in_water = self.rect.bottom > water.y
+        if self.splashTime >= 0: self.splashTime -= 1
 
-        if not in_water:
+        if self.rect.bottom > water.y:
+            if self.in_water == False:
+                self.splashTime = 30
+                self.vel_y = self.vel_y * 0.5
+            self.in_water = True
+
+        if not self.in_water:
             # normal falling
             self.vel_y += self.gravity
         else:
-            # how deep in water
-            depth = min(self.rect.bottom - water.y, 100)
-
-            # reduced gravity (buoyancy feel)
-            self.vel_y += self.gravity * 0.2
-
-            # viscosity (drag)
-            self.vel_y *= 0.85
-
-            # slight upward force (helps slow sinking)
-            self.vel_y -= depth * 0.002
+            self.vel_y += self.gravity * 0.001
 
             # disturb water continuously
-            index = int((self.rect.centerx - water.x) / water.spacing)
-            water.splash(index, self.vel_y * 0.3)
+            if self.splashTime > 0:
+                index = int((self.rect.centerx - water.x) / water.spacing)
+                water.splash(index, self.vel_y * 0.3)
 
         self.rect.y += self.vel_y
 
@@ -63,9 +62,9 @@ class Water:
         self.target_height = y
 
         # tuning
-        self.tension = 0.001
-        self.damping = 0.01
-        self.spread = 0.2
+        self.tension = 0.001 # 0.001
+        self.damping = 0.01 #0.01
+        self.spread = 0.2 #0.2
 
     def splash(self, index, velocity):
         if 0 <= index < self.points:
@@ -130,7 +129,7 @@ class Water:
 
 # ---------------- MAIN ---------------- #
 square = Square(200, 50)
-water = Water(100, 300, 64*3, 64)
+water = Water(100, 300, 64*6, 64, 160)
 
 while True:
     screen.fill((20, 20, 30))
