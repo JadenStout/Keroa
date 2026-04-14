@@ -179,7 +179,7 @@ class BreakalbeDoor(Tile):
         if self.health <= 0:
             self.collideable = False
 
-class SectioningDoor(Tile):
+class SectioningDoor(Tile): # type - 
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale=1, key=0, level="level0", facingRight=False):
         super().__init__(x, y, w, h, type, typeIdentifier, scale)
 
@@ -235,6 +235,7 @@ class Lever(Tile):
         self.frame = self.animations[self.currentAnimation][0]
         self.frameIndex = 0
         self.hitAlready = False
+        self.collideable = False
         
     def update(self):
         # just updated the current image of the lever with the frameIndex

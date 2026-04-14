@@ -8,7 +8,8 @@ class Player:
         self.x, self.y = pos
         self.width, self.height = size
 
-        self.rect = pygame.Rect(self.x, self.y, self.width, self.height)
+        self.hitboxOffset = 15
+        self.rect = pygame.Rect(self.x + self.hitboxOffset, self.y, self.width - (self.hitboxOffset*2), self.height)
         self.velocity = pygame.Vector2(0, 0)
 
         self.speed = 300
@@ -57,7 +58,7 @@ class Player:
         self.attackCooldown = 30
         self.attackCooldownMax = 30
         self.upAttack = None
-        self.attackSize = 64
+        self.attackSize = 96
         self.weapon_frame_index = 0
 
         self.attackAnimations = utils.get_sprites(
@@ -296,6 +297,13 @@ class Player:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 + 64
             if self.rect.bottom > self.wallPos[1]:
                 self.rect.centery = (self.rect.centery // 64) * 64 + 64 // 2 - 64
+            
+            if not self.facing_right:
+                self.x = self.rect.left - (self.hitboxOffset * 2)
+            else:
+                self.x = self.rect.left
+
+            self.y = self.rect.top
 
             # --- MOUSE BOOST LOGIC ---
 
@@ -389,10 +397,10 @@ class Player:
                             self.currentAttackAnimation = "handDown"
                     else:
                         if self.facing_right:
-                            self.attackRect = pygame.Rect(self.x+32, self.y, self.attackSize, 32)
+                            self.attackRect = pygame.Rect(self.x + 64 - self.hitboxOffset, self.rect.centery - 16, self.attackSize, 32)
                             self.currentAttackAnimation = "handRight"
                         if not self.facing_right:
-                            self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 32)
+                            self.attackRect = pygame.Rect(self.x + self.hitboxOffset - self.attackSize, self.rect.centery - 16, self.attackSize, 32)
                             self.currentAttackAnimation = "handLeft"
         else:
             if self.current_animation != "respawn" and self.current_animation != "dead":
@@ -460,18 +468,18 @@ class Player:
                     self.weapon_frame_index = 0
 
                     if self.upAttack != None:
-                        if self.upAttack: 
-                            self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 64, self.attackSize)
+                        if self.upAttack:
+                            self.attackRect = pygame.Rect(self.x, self.y - self.attackSize, 32, self.attackSize)
                             self.currentAttackAnimation = "handUp"
-                        else:
-                            self.attackRect = pygame.Rect(self.x, self.y + 64, 64, 600)
+                        if not self.upAttack:
+                            self.attackRect = pygame.Rect(self.x, self.y + 32, 32, 200)
                             self.currentAttackAnimation = "handDown"
                     else:
-                        if self.facing_right: 
-                            self.attackRect = pygame.Rect(self.x+64, self.y, self.attackSize, 64)
+                        if self.facing_right:
+                            self.attackRect = pygame.Rect(self.x + 64 - self.hitboxOffset, self.rect.centery - 16, self.attackSize, 32)
                             self.currentAttackAnimation = "handRight"
-                        else:
-                            self.attackRect = pygame.Rect(self.x - self.attackSize, self.y, self.attackSize, 64)
+                        if not self.facing_right:
+                            self.attackRect = pygame.Rect(self.x + self.hitboxOffset - self.attackSize, self.rect.centery - 16, self.attackSize, 32)
                             self.currentAttackAnimation = "handLeft"
 
         if self.keyDelay > 0: self.keyDelay -= 1
@@ -551,7 +559,7 @@ class Player:
                 
     def move(self, dt, tiles):
         self.x += self.velocity.x * dt
-        self.rect.x = int(self.x)
+        self.rect.x = int(self.x) + self.hitboxOffset
 
         if self.debug:
             self.y += self.velocity.y * dt
@@ -582,7 +590,7 @@ class Player:
                     self.wallPos = [tile.rect.top, tile.rect.bottom]
                     if self.grip and not (tile.type == 78 or tile.type == 79):
                         self.enter_wall_stick(-1)
-                self.x = self.rect.x
+                self.x = self.rect.x - self.hitboxOffset
 
         self.y += self.velocity.y * dt
         self.rect.y = int(self.y)
@@ -644,7 +652,7 @@ class Player:
 
         frame_draw = frame if not self.facing_right else pygame.transform.flip(frame, True, False)
 
-        surf.blit(frame_draw, (self.rect.x - camera[0], self.rect.y - camera[1]))
+        surf.blit(frame_draw, (self.x - camera[0], self.y - camera[1]))
 
         if self.current_animation == "respawn" or self.current_animation == "dead":
             self.weapon_frame_index = None
@@ -660,6 +668,11 @@ class Player:
                 surf.blit(anim, (self.rect.right - camera[0] - 20, self.y - camera[1]))
             if self.currentAttackAnimation == "handLeft":
                 surf.blit(anim, (self.rect.left - camera[0] - 70, self.y - camera[1]))
+        
+        pygame.draw.rect(surf, (255,0,0), (self.rect.x - camera[0], self.rect.y - camera[1], self.rect.w, self.rect.h), 2)
+
+        if self.attackRect != None:
+            pygame.draw.rect(surf, (255,0,0), (self.attackRect.x - camera[0], self.attackRect.y - camera[1], self.attackRect.w, self.attackRect.h), 2)
         
         self.emitter.update(surf, camera)
         if self.emitter.state == "soul" or self.emitter.state == "spark":

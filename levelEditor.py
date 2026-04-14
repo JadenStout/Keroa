@@ -218,10 +218,18 @@ types = {
     }
 }
 
-for num in range(9,72):
-    types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
-    extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
-
+for num in range(9, 72):
+    if num not in [42, 43, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62]:
+        types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
+        if num == 48:
+            extraTypeInfo[0][num] = {"idle": [[462, 597], 1, 0.12]}
+        elif num == 49:
+            extraTypeInfo[0][num] = {"idle": [[694, 440], 1, 0.12]}
+        elif num == 50:
+            extraTypeInfo[0][num] = {"idle": [[1050, 588], 1, 0.12]}
+        else:
+            extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+            
 for num in range(80, 83):
     types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
     extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}

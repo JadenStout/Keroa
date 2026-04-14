@@ -1,6 +1,7 @@
 import pygame, os, sys, random
 from level import *
 from entities import *
+from leaderboard import *
 
 image_types = { # this is used for establishing the tiles and their indicies
     0: [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
@@ -550,11 +551,15 @@ def build_layer_surface(layer_name, tiles, types):
     # Return the surface and the world-space offset
     return surf, (min_x, min_y)
 
-def draw_mouse(realmx, realmy, surface, controller, clicking):
+def draw_mouse(realmx, realmy, surface, controller, angle, image):
+    angle += 1
+
     if controller is None:
-        pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 13, 1)
-        if clicking:
-            pygame.draw.circle(surface, (255, 255, 255), (realmx, realmy), 9)
+        rotated_image = pygame.transform.rotate(image, angle)
+        rect = rotated_image.get_rect(center=(realmx, realmy))
+        surface.blit(rotated_image, rect)
+    
+    return angle
 
 # ---------------------------------------------------------- Helper function for loading levels -------
 def load_level(extraTypeInfo, types, filename="maps/map.txt"):

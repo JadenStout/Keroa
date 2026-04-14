@@ -31,10 +31,10 @@ class Game():
 
         self.window = pygame.display.set_mode((self.screenWidth, self.screenHeight), pygame.NOFRAME)
         pygame.display.set_caption("Keroa: Echoes of the Fen")
+        pygame.mouse.set_visible(False)
 
         self.gameSurface = pygame.Surface((self.gameWidth, self.gameHeight))
         self.clock = pygame.time.Clock()
-        pygame.mouse.set_visible(False)
         self.clicking = False
         
         self.scaleX = self.screenWidth  / self.gameWidth
@@ -167,16 +167,17 @@ class Game():
         }
 
         for num in range(9, 72):
-            self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
-            if num == 48:
-                self.extraTypeInfo[0][num] = {"idle": [[462, 597], 1, 0.12]}
-            elif num == 49:
-                self.extraTypeInfo[0][num] = {"idle": [[694, 440], 1, 0.12]}
-            elif num == 50:
-                self.extraTypeInfo[0][num] = {"idle": [[1050, 588], 1, 0.12]}
-            else:
-                self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
-            self.image_types[0].append(num)
+            if num not in [42, 43, 44, 45, 46, 47, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62]:
+                self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
+                if num == 48:
+                    self.extraTypeInfo[0][num] = {"idle": [[462, 597], 1, 0.12]}
+                elif num == 49:
+                    self.extraTypeInfo[0][num] = {"idle": [[694, 440], 1, 0.12]}
+                elif num == 50:
+                    self.extraTypeInfo[0][num] = {"idle": [[1050, 588], 1, 0.12]}
+                else:
+                    self.extraTypeInfo[0][num] = {"idle": [[64, 64], 1, 0.12]}
+                self.image_types[0].append(num)
         
         for num in range(80, 83):
             self.types[0][num] = [pygame.image.load(utils.resource_path('assets/0/'+ str(num) + '.png')).convert_alpha()]
@@ -270,10 +271,10 @@ class Game():
         self.buttons = {
             "MainMenuState" : {
                 "playButton": utils.Button(
-                (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
-                (200, 50), (143, 245, 180),
-                "Singleplayer",
-                (1, 1), True),
+                    (self.window.get_width()/2 - 100, self.window.get_height()/2 - 25),
+                    (200, 50), (143, 245, 180),
+                    "Singleplayer",
+                    (1, 1), True),
 
                 "settingsButton": utils.Button(
                     (self.window.get_width()/2 - 60, self.window.get_height()/2 + 40),
@@ -281,11 +282,16 @@ class Game():
                     (100,100,100),
                     "Settings",
                     (1, 1), True),
+
+                "leaderBoardButton": utils.Button(
+                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 100),
+                    (120, 40), (100, 100, 100),
+                    "LeaderBoard",
+                    (1, 1), True),
                 
                 "quitButton": utils.Button(
-                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 100),
-                    (120, 40),
-                    (100,100,100),
+                    (self.window.get_width()/2 - 60, self.window.get_height()/2 + 160),
+                    (120, 40), (100,100,100),
                     "Quit Game",
                     (1, 1), True)
             },
@@ -302,6 +308,24 @@ class Game():
                     (225, 40),
                     (20,20,20),
                     "lighting Enabled?",
+                    (1, 1), True),
+            },
+
+            "LeaderBoardState" : {
+                "backButton": utils.Button(
+                    (20, 20),
+                    (100, 40),
+                    (140,100,100),
+                    "back",
+                    (1, 1), True),
+            },
+
+            "TheEndState" : {
+                "mainMenu": utils.Button(
+                    (100, 20),
+                    (self.window.get_width()/2, self.window.get_height()/2),
+                    (140,100,100),
+                    "main menu",
                     (1, 1), True),
             },
             
@@ -407,14 +431,16 @@ class Game():
                 0: [pygame.image.load(utils.resource_path('assets/tutorial/0.png')).convert_alpha(), [-175, 147]],
                 1: [pygame.image.load(utils.resource_path('assets/tutorial/4.png')).convert_alpha(), [192, 160]],
                 2: [pygame.image.load(utils.resource_path('assets/tutorial/3.png')).convert_alpha(), [1404, 149]],
-                3: [self.frontTutorialFront.render("clouds have a timer!", True, (255,255,255)), [1900, 102]]
+                3: [self.frontTutorialFront.render("clouds have a timer!", True, (255,255,255)), [1900, 102]],
+                4: [self.frontTutorialFront.render("Press T to skip!", True, (255,255,255)), [-205, 97]]
             },
             "controller": {
                 0: [pygame.image.load(utils.resource_path('assets/tutorial/1.png')).convert_alpha(), [-135, 127]],
                 1: [pygame.image.load(utils.resource_path('assets/tutorial/2.png')).convert_alpha(), [-125, 157]],
                 2: [pygame.image.load(utils.resource_path('assets/tutorial/6.png')).convert_alpha(), [192, 160]],
                 3: [pygame.image.load(utils.resource_path('assets/tutorial/5.png')).convert_alpha(), [1404, 149]],
-                4: [self.frontTutorialFront.render("cloud have a timer!", True, (255,255,255)), [1900, 102]]
+                4: [self.frontTutorialFront.render("cloud have a timer!", True, (255,255,255)), [1900, 102]],
+                5: [self.frontTutorialFront.render("Press T to skip!", True, (255,255,255)), [-205, 97]]
             }
         }
 
@@ -422,6 +448,29 @@ class Game():
 
         self.spam_delay = 0
         self.show_map = False
+
+        self.playerName = "jaden"
+        self.leaderBoard = utils.Leaderboard("https://keroa-4e870-default-rtdb.firebaseio.com/", self.playerName, self.controller)
+        self.leaderBoard.get_times()
+
+        self.timer = 0
+        self.timerRunning = False
+
+        self.littleDudeRotationAngle = 0
+        self.mouseImg = pygame.image.load(utils.resource_path('assets/mouseImg.png')).convert_alpha()
+
+        self.tutorialEnabled = True
+
+    def render_timer(self):
+        timeImg = self.leaderBoard.font.render((f"{round(self.timer, 2)}s"), True, (255,255,255))
+        self.gameSurface.blit(timeImg, (self.gameSurface.get_width()/2 - timeImg.get_width()/2,0))
+
+    def complete_game(self):
+        self.state = "TheEndState"
+        self.controllerDelay = 30
+        self.selectionIndex = 0
+        self.leaderBoard.insert_time(self.playerName, self.timer)
+        self.leaderBoard.get_times()
 
     def draw_tutorial_text(self, surf):
         if self.controller != None:
@@ -449,6 +498,8 @@ class Game():
                     pygame.image.load(utils.resource_path('assets/items/Barrel.png')).convert_alpha(),
                     self.controller),
                 ]
+            self.timerRunning = True
+            self.timer = 0
 
         self.sorted_layers = sorted(
             self.tiles.keys(),
@@ -551,6 +602,9 @@ class Game():
             elif self.player.rect.colliderect(tile.rect) and tile.health != 0 and (tile.facingRight != self.player.facing_right):
                 self.player.health = 0
         elif (tile.type == 3 and tile.typeIdentifier == 1):
+            if tile.textCounter == 4:
+                self.complete_game()
+                tile.textCounter += 1
             tile.update(self.gameSurface, self.camera)
             self.ui_stack[0] = tile.display_text(self.gameWidth, self.gameHeight)
 
@@ -663,10 +717,7 @@ class Game():
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
             if tile.type == 3 and tile.typeIdentifier == 1: # ------------------------------------------------- Elder Toad ----
                 if self.player.attackRect and self.player.attackRect.colliderect(tile.rect):
-                    print(self.spam_delay)
-                    print(tile.textCounter)
                     if self.spam_delay <= 0:
-                        print("yes")
                         tile.textCounter += 1
                         self.spam_delay = 1600
                 self.ui_stack[0] = tile.display_text(self.screenWidth, self.screenHeight)
@@ -777,7 +828,7 @@ class Game():
 
     def render_game(self, dt, last_stack):
         if self.currentMapIndex != 0:
-            self.gameSurface.blit(self.sky, (0,0))
+            self.gameSurface.fill((23, 10, 7))
         self.render_tiles(dt)
 
         self.storm.update()
@@ -794,6 +845,8 @@ class Game():
         if self.currentMapIndex == 0:
             self.draw_tutorial_text(self.gameSurface)
 
+        self.render_timer()
+        
     def render_graphics(self, dt):
         self.window.fill((0,0,0))
         self.gameSurface.fill((0,0,0))
@@ -832,7 +885,7 @@ class Game():
             if last_stack != self.ui_stack:
                 self.draw_ui()
 
-            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
             self.draw_text(self.state)
         
         elif self.state == "SettingState":
@@ -851,7 +904,29 @@ class Game():
             if last_stack != self.ui_stack:
                 self.draw_ui()
 
-            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
+            self.draw_text(self.state)
+        
+        elif self.state == "LeaderBoardState":
+            for index, (buttonName, button) in enumerate(self.buttons["LeaderBoardState"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
+
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            self.leaderBoard.update()
+            self.leaderBoard.draw(self.window)
+            
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
             self.draw_text(self.state)
         
         elif self.state == "InGameStateSettings":
@@ -870,7 +945,7 @@ class Game():
             if last_stack != self.ui_stack:
                 self.draw_ui()
 
-            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
             self.draw_text(self.state)
 
         elif self.state == "WorldSelectionState":
@@ -890,7 +965,27 @@ class Game():
             if last_stack != self.ui_stack:
                 self.draw_ui()
 
-            utils.draw_mouse(realmx, realmy, self.window, self.controller, self.clicking)
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
+            self.draw_text(self.state)
+
+        elif self.state == "TheEndState":
+            self.handle_map(self.window)
+            for index, (buttonName, button) in enumerate(self.buttons["TheEndState"].items()):
+                if self.controller == None:
+                    button.update(self.window, True, False, self.controller)
+                else:
+                    if index == int(self.selectionIndex):
+                        button.selected = True
+                    else:
+                        button.selected = False
+                    button.update(self.window, True, True, self.controller)
+                    if self.controllerDelay > 0:
+                        button.colliding = False
+
+            if last_stack != self.ui_stack:
+                self.draw_ui()
+
+            self.littleDudeRotationAngle = utils.draw_mouse(realmx, realmy, self.window, self.controller, self.littleDudeRotationAngle, self.mouseImg)
             self.draw_text(self.state)
 
     def update_controller_selection(self):
@@ -977,7 +1072,6 @@ class Game():
             if self.pickup_delay > 0: self.pickup_delay -= 1
 
             if self.player.deathTimer >= 200:
-                print("respawn")
                 self.respawn()
 
             for event in pygame.event.get():
@@ -995,19 +1089,38 @@ class Game():
                     if event.key == pygame.K_r:
                         self.restart = True
                         self.running = False
+                
+                    if event.key == pygame.K_t:
+                        if self.tutorialEnabled:
+                            self.tutorialEnabled = False
+                            self.player.spawnOrientation = [False, False, False, True]
+                            self.player.spawnKey = 0
+                            self.player.spawnLevel = "level1"
+                            self.player.spawn = True
                     
-                    if event.key == pygame.K_h:
-                        print(f"{pygame.mouse.get_pos()[0]/2 + self.camera[0]}, {pygame.mouse.get_pos()[1]/2 + self.camera[1]}")
-
                 if self.controller is None:
                     if event.type == pygame.MOUSEBUTTONDOWN:
                         self.clicking = True
                     if event.type == pygame.MOUSEBUTTONUP:
                         self.clicking = False
+                
+            if self.state == "LeaderBoardState":
+                self.leaderBoard.handle_event(event)
+                self.maxButtons = len(self.buttons["LeaderBoardState"])
+                for buttonName, button in self.buttons["LeaderBoardState"].items():
+                    if buttonName == "backButton" and button.colliding:
+                        self.state = "MainMenuState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
+
+                self.render_graphics(dt)
+                pygame.display.flip()    
 
             if self.state == "GameState":
                 self.update_game(dt, keys, mx, my)
-
+                if self.timerRunning:
+                    self.timer += dt
+            
             elif self.state == "MainMenuState":
                 self.maxButtons = len(self.buttons["MainMenuState"])
                 for buttonName, button in self.buttons["MainMenuState"].items():
@@ -1017,6 +1130,10 @@ class Game():
                         self.selectionIndex = 0
                     if buttonName == "settingsButton" and button.colliding:
                         self.state = "SettingState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
+                    if buttonName == "leaderBoardButton" and button.colliding:
+                        self.state = "LeaderBoardState"
                         self.controllerDelay = 30
                         self.selectionIndex = 0
                     if buttonName == "quitButton" and button.colliding:
@@ -1034,32 +1151,6 @@ class Game():
                         self.selectionIndex = 0
                     if buttonName == "lighting" and button.colliding:
                         self.lightingEnabled = not self.lightingEnabled
-                    if buttonName[-1] == 'r' and button.colliding:
-                        self.currentResolution = buttonName.strip('r')
-                        self.gameSurface = pygame.transform.scale(
-                            self.gameSurface,
-                            (self.resolutions[buttonName.strip('r')][0],
-                            self.resolutions[buttonName.strip('r')][1]))
-                        if self.lightingEnabled:
-                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
-                        self.gameWidth = self.resolutions[buttonName.strip('r')][0]
-                        self.gameHeight = self.resolutions[buttonName.strip('r')][1]
-                        self.scaleX = self.screenWidth  / self.gameWidth
-                        self.scaleY = self.screenHeight / self.gameHeight
-                    if buttonName[-1] == 'd' and button.colliding:
-                        self.currentResolution = buttonName.strip('r')
-                        self.gameSurface = pygame.transform.scale(
-                            self.gameSurface,
-                            (self.resolutions[buttonName.strip('d')][0],
-                            self.resolutions[buttonName.strip('d')][1]))
-                        if self.lightingEnabled:
-                            self.darkness = utils.darkness((self.gameSurface.width, self.gameSurface.height), alpha=self.darkness_level)
-                            self.player_light = utils.light(pos=(0, 0), radius=700, partitions=self.light_partitions)
-                        self.gameWidth = self.resolutions[buttonName.strip('d')][0]
-                        self.gameHeight = self.resolutions[buttonName.strip('d')][1]
-                        self.scaleX = self.screenWidth  / self.gameWidth
-                        self.scaleY = self.screenHeight / self.gameHeight
                 
                 self.render_graphics(dt)
                 pygame.display.flip()
@@ -1096,6 +1187,17 @@ class Game():
                         self.controllerDelay = 30
                         self.selectionIndex = 0
 
+                self.render_graphics(dt)
+                pygame.display.flip()
+
+            elif self.state == "TheEndState":
+                self.maxButtons = len(self.buttons["TheEndState"])
+                for buttonName, button in self.buttons["TheEndState"].items():
+                    if buttonName == "mainMenu" and button.colliding:
+                        self.state = "MainMenuState"
+                        self.controllerDelay = 30
+                        self.selectionIndex = 0
+                
                 self.render_graphics(dt)
                 pygame.display.flip()
 
