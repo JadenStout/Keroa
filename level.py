@@ -123,6 +123,7 @@ class Tile:
     def open(self):
         self.collideable = not self.collideable
 
+# ------------------------------------------------------------------- classic fall through tile -------
 class FallThrough(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
         super().__init__(x, y, w, 12, type, typeIdentifier, scale=1)
@@ -179,6 +180,7 @@ class BreakalbeDoor(Tile):
         if self.health <= 0:
             self.collideable = False
 
+# ---------------------------------------------------------- Door that teleports between levels -------
 class SectioningDoor(Tile): # type - 
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale=1, key=0, level="level0", facingRight=False):
         super().__init__(x, y, w, h, type, typeIdentifier, scale)
@@ -256,7 +258,7 @@ class Lever(Tile):
         self.frameIndex = 0
         self.currentAnimation = "closing"
 
-# ------------------------------------------------------------- Door -------
+# ---------------------------------------------------------------------------------------- Door -------
 class Door(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale):
         super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
@@ -289,6 +291,7 @@ class Door(Tile):
         self.frameIndex = 0
         self.currentAnimation = "closing"
 
+# ----------------------------------------------------------------------- must've been the wind -------
 class Wind(Tile):
     def __init__(self, x, y, w, h, type, typeIdentifier, animationsInfo, scale, delay):
         super().__init__(x, y, w, h, type, typeIdentifier, scale=1)
@@ -357,3 +360,84 @@ class StateManager: # not current used in the project
     
     def set_state(self, stateName):
         self.currentState = stateName
+
+# --------------------------------------------------------------------------------------- water -------
+class Water:
+    def __init__(self, x, y, w, h, points=80):
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+
+        self.points = points
+        self.spacing = w / points
+
+        self.heights = [y for _ in range(points)]
+        self.velocities = [0 for _ in range(points)]
+
+        self.target_height = y
+
+        # tuning
+        self.tension = 0.001 # 0.001
+        self.damping = 0.01 #0.01
+        self.spread = 0.2 #0.2
+
+    def splash(self, index, velocity):
+        if 0 <= index < self.points:
+            self.velocities[index] += velocity
+
+    def update(self):
+        # spring motion
+        for i in range(self.points):
+            dy = self.target_height - self.heights[i]
+            self.velocities[i] += self.tension * dy
+            self.velocities[i] *= (1 - self.damping)
+            self.heights[i] += self.velocities[i]
+
+        # wave spreading
+        for _ in range(8):
+            left_deltas = [0] * self.points
+            right_deltas = [0] * self.points
+
+            for i in range(self.points):
+                if i > 0:
+                    delta = self.spread * (self.heights[i] - self.heights[i - 1])
+                    left_deltas[i] = delta
+                    self.velocities[i - 1] += delta
+
+                if i < self.points - 1:
+                    delta = self.spread * (self.heights[i] - self.heights[i + 1])
+                    right_deltas[i] = delta
+                    self.velocities[i + 1] += delta
+
+            for i in range(self.points):
+                if i > 0:
+                    self.heights[i - 1] += left_deltas[i]
+                if i < self.points - 1:
+                    self.heights[i + 1] += right_deltas[i]
+
+    def draw(self, surf):
+        points = []
+
+        # surface points
+        for i in range(self.points):
+            x = self.x + i * self.spacing
+            y = self.heights[i]
+            points.append((x, y))
+
+        # bottom corners
+        points.append((self.x + self.w, self.y + self.h))
+        points.append((self.x, self.y + self.h))
+
+        # water body
+        pygame.draw.polygon(surf, (30, 100, 200), points)
+
+        # white surface line
+        for i in range(self.points - 1):
+            pygame.draw.line(
+                surf,
+                (255, 255, 255),
+                (self.x + i * self.spacing, self.heights[i]),
+                (self.x + (i + 1) * self.spacing, self.heights[i + 1]),
+                2
+            )
